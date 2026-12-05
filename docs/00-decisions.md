@@ -1,0 +1,47 @@
+# 00. Decisions index
+
+> Every decision made while writing the design, in one list. Where two disagree, the higher number wins.
+> Source section in brackets. Updated 2026-12-05.
+
+| # | Decision | Section |
+|---|---|---|
+| D1 | The design is written as Markdown files, as input for the Claude Code build. | 1.6 |
+| D2 | A personal Hackmas initiative, not a mandated replacement for the Interim Delivery Platform. | 1.6 |
+| D3 | External stakeholders are named assignees with no login. The customer view is a display switch, with exports for email and Trumpet. | 1.6 |
+| D4 | The timesheet has two modes. Default set per user, overridable per project. | 1.6 |
+| D5 | Zoom and Teams are out of scope for now. | 1.6 |
+| D6 | Superseded by D12. | 1.6 |
+| D7 | Periscope sync covers all useful org data, read only. | 1.6 |
+| D8 | Claude is an in-app advisor: late-project recovery, next steps, plan adaptation. | 1.6 |
+| D9 | Trumpet export targets the pod's Mutual Action Plan. MVP form set by D23. | 1.6 |
+| D10 | Hosted as a Claude artifact. | 1.6 |
+| D11 | The UI follows the Mitti 2026 brand guidelines. | 1.6 |
+| D12 | MVP demo on 10 December 2026. | 1.6 |
+| D13 | Real customer data in the demo; none in page code. Artifact private until shared. | 1.6 |
+| D14 | Project tracker v2 is prior art for features only. | 1.6 |
+| D15 | The setup form is pre-filled from Salesforce; the COM confirms and completes it. | 1.6 |
+| D16 | Managers: Edwin Davidian, Anthony Keogh, Dino Sammarco. | 2.11 |
+| D17 | Ready for anyone in the organisation, with role detection and a first-visit flow. | 2.11 |
+| D18 | CDA is a role in the MVP. | 2.11 |
+| D19 | Internal viewers see all projects. | 2.11 |
+| D20 | No tier in Salesforce: the COM picks it. Flagging is I-01. | 3.10 |
+| D21 | Mapping follows the current AC Request schema. CSI-102 alignment is I-02. | 3.10 |
+| D22 | Digital and Scaled pathways are not planned in the MVP (I-03). | 3.10 |
+| D23 | Trumpet in the MVP: pod link and "Copy MAP". Direct push is I-35. | 4.9 |
+| D24 | Drive search is scoped to the CS&I client folder root. GTM Customer Documents Hub is I-36. | 4.9 |
+| D25 | Slack channels follow `{region}_{team}_onboarding`. | 4.9 |
+| D26 | Eight hours of active work per day. Default duration: effort divided by eight, rounded up, minimum one day. | 5.24 |
+| D27 | Assisted Trial is COM-owned; template drafted from COM collateral. | 5.24 |
+| D28 | Integration and Content Design templates ship with durations only; a CSE and a CDA add hours. | 5.24 |
+| D29 | Weekly capacity is 40 hours for everyone. | 5.24 |
+| D30 | Fiscal year runs July to June. | 6.6 |
+| D31 | Support after Hackmas: Allie Baxter, Tria Bondoc, Dino Sammarco, as Admins. | 8.11 |
+| D32 | React with TypeScript and Vite, with drag and drop in the MVP (Kanban, list, Gantt). | 8.11 |
+| D33 | Anyone outside CS&I can view but not modify, except Allie Baxter and Tria Bondoc. | 2.11 |
+| D34 | Signals are suggest only: nothing is applied without a click. Auto-apply is I-47. | 5.25 |
+| D35 | The app follows Shift UI (Mitti Design System) where it differs from section 7; Funnel Display only on exports. | 7.11 |
+| D36 | Pitch: an alternative to Rocketlane, with no licence and no recurring cost. | 11.1 |
+| D37 | Features are set per use case: before go-live, after go-live, or not in scope. The generator repeats feature tasks per use case. | 3.2, 5.4 |
+| D38 | Task names follow one convention: verb first, one outcome per task, same name in every offering, milestones as states. | 12 |
+| D39 | Go-live and handover each have a target, forecast, baseline, and actual. Forecast vs target shows on the header, list, plan, customer view, and reports, and both gaps drive the RAG. | 3.4b |
+| D40 | Colors only through Shift UI tokens plus one brand token (Spark); the 29 Shift UI icons only, through one `AppIcon` component, with text where none fits; no emoji in the UI; warning text only on cards. | 7.12, 7.13 |
