@@ -65,6 +65,10 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
       await p.waitForTimeout(800);
       const gmsg = (await p.locator("[aria-live=polite]").allInnerTexts()).join(" | ");
       must(gmsg.length > 0, `${name}: gantt drag answered (${gmsg.slice(0, 70)})`);
+      const nb = (await p.$$("svg g.bar > g")).length;
+      await p.getByRole("button", { name: "Show baseline" }).click(); await p.waitForTimeout(400);
+      const nb2 = (await p.$$("svg g.bar > g")).length;
+      must(nb2 > nb && (await p.getByRole("button", { name: "Hide baseline" }).isVisible()), `${name}: baseline bars appear for slipped tasks (${nb} to ${nb2})`);
       await p.screenshot({ path: `${out}/gantt-${name}.png`, fullPage: true });
     }
     // exports: draft and MAP carry customer-visible data only
