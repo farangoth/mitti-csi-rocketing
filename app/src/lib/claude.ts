@@ -23,7 +23,8 @@ export interface McpCap {
   callTool(server: string, tool: string, input?: unknown): Promise<{ payload?: unknown } & Record<string, unknown>>;
   listTools?(server?: string): Promise<unknown>; // UNVERIFIED shape
 }
-interface Caps { db: Db; user: UserCap; mcp: McpCap }
+export interface DownloadsCap { save(file: { filename: string; data: string }): Promise<unknown> } // data type UNVERIFIED
+interface Caps { db: Db; user: UserCap; mcp: McpCap; downloads: DownloadsCap }
 
 declare global {
   interface Window { claude?: { use<K extends keyof Caps>(name: K): Promise<Caps[K] | null> } }
