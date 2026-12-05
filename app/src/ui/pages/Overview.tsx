@@ -4,6 +4,8 @@ import { addNextStep, loadProject } from "../../domain/projects";
 import { summarise } from "../../domain/summary";
 import { taskRag } from "../../domain/rag";
 import { sfUrl } from "../../domain/salesforce";
+import { ActivityPage } from "./Activity";
+import { ProjectActions } from "../ProjectActions";
 import { can } from "../../domain/roles";
 import { workdaysBetween } from "../../engine/workdays";
 import type { PlanTask } from "../../engine/types";
@@ -51,9 +53,9 @@ function ProjectPage({ d, reload, tab }: { d: Loaded; reload: () => Promise<void
   const customer = mode === p.key;
   useEffect(() => () => setCustomerMode(null), [p.key]); // leaving the project turns the mode off (5.13)
   const editable = can(s.role.role, "editPlan", { own: p.ownerId === s.sf?.id, admin: s.isAdmin });
-  const tabs = customer ? PROJECT_TABS.filter(([t]) => t !== "people" && t !== "gantt") : PROJECT_TABS;
+  const tabs = customer ? PROJECT_TABS.filter(([t]) => t !== "people" && t !== "gantt" && t !== "activity") : PROJECT_TABS;
   const [advisor, setAdvisor] = useState(false);
-  const visibleTab: ProjectTab = customer && (tab === "people" || tab === "gantt") ? "overview" : tab;
+  const visibleTab: ProjectTab = customer && (tab === "people" || tab === "gantt" || tab === "activity") ? "overview" : tab;
   return (
     <>
       {customer && <div className="customer-banner" role="status">Customer view is on. Internal information is hidden.</div>}
@@ -75,6 +77,7 @@ function ProjectPage({ d, reload, tab }: { d: Loaded; reload: () => Promise<void
           {tab === "raid" && <RaidPage d={d} reload={reload} editable={editable} />}
           {tab === "raci" && <RaciPage d={d} reload={reload} editable={editable} />}
           {tab === "people" && <PeoplePage d={d} reload={reload} editable={editable} />}
+          {tab === "activity" && <ActivityPage d={d} />}
         </>
       )}
     </>
@@ -160,6 +163,7 @@ function View({ d, reload }: { d: Loaded; reload: () => Promise<void> }) {
       {editable && <Signals d={d} reload={reload} />}
       <Connected d={d} />
       {editable && <Archived d={d} reload={reload} />}
+      {editable && <ProjectActions d={d} reload={reload} />}
       {editable && <Exports d={d} />}
       <section className="card" aria-labelledby="h-links">
         <h2 id="h-links">Links</h2>
