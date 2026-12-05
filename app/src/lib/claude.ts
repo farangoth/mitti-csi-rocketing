@@ -37,4 +37,4 @@ export async function use<K extends keyof Caps>(name: K): Promise<Caps[K] | null
 }
 
 /** Salesforce display name as declared in the manifest (4.6). Confirm with listTools(). */
-export const SALESFORCE = "Salesforce Read only";
+export const SALESFORCE = "Salesforce (Read only)";
