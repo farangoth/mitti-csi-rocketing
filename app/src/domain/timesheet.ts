@@ -40,3 +40,16 @@ export function projectHours(e: Entries, key: string, day: ISODate): { own: numb
   for (const [row, days] of Object.entries(e)) if (row.startsWith(`t:${key}-`)) byTask += days[day] ?? 0;
   return { own: e[`p:${key}`]?.[day] ?? 0, byTask };
 }
+
+/** Every logged cell, flat. `weeks` is the list of the person's week documents. Used for the CSV and for "hours you logged" (5.14, 5.15). */
+export interface TimeRow { date: ISODate; row: string; hours: number }
+export function flatten(weeks: { entries?: Entries }[]): TimeRow[] {
+  const out: TimeRow[] = [];
+  for (const w of weeks) for (const [row, days] of Object.entries(w.entries ?? {})) for (const [date, hours] of Object.entries(days)) if (hours > 0) out.push({ date, row, hours });
+  return out.sort((a, b) => a.date.localeCompare(b.date) || a.row.localeCompare(b.row));
+}
+export const hoursOnTask = (rows: TimeRow[], taskKey: string) => rows.filter((r) => r.row === `t:${taskKey}`).reduce((s, r) => s + r.hours, 0);
+export function timeCsv(rows: TimeRow[], csvCell: (v: unknown) => string): string {
+  const label = (r: string) => (r.startsWith("p:") ? ["Project", r.slice(2)] : r.startsWith("t:") ? ["Task", r.slice(2)] : ["Non-project", r.slice(2)]);
+  return ["Date,Kind,Row,Hours", ...rows.map((r) => [r.date, ...label(r.row), r.hours].map(csvCell).join(","))].join("\r\n") + "\r\n";
+}

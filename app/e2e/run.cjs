@@ -44,6 +44,7 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     await row.getByRole("button", { name: /^Open / }).click(); await p.getByRole("button", { name: "Raise an issue" }).click(); await p.waitForSelector("text=was added to RAID");
     await p.getByRole("button", { name: "Raise an issue" }).click(); await p.waitForSelector("text=already covers this task");
     must(true, `${name}: raising an issue from a blocked task works once`);
+    must(await p.getByText("Your logged hours").isVisible(), `${name}: drawer shows your logged hours`);
     await p.getByRole("button", { name: "Close", exact: true }).click();
     await p.getByRole("button", { name: "Board", exact: true }).click(); await p.waitForSelector("[data-column='Blocked']");
     must((await p.locator("[data-column='Blocked'] .kcard").count()) === 1, `${name}: blocked task is on the board`);
@@ -136,6 +137,8 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     must(await p.getByText("steps of 0.25").first().isVisible(), `${name}: timesheet explains 0.25 steps`);
     await p.locator('input[aria-label^="Admin,"]').first().fill("0.5"); await p.locator('input[aria-label^="Admin,"]').first().press("Enter"); await p.waitForTimeout(400);
     must(await p.getByText("2.5 of 40 hours").isVisible(), `${name}: timesheet total is 2.5 of 40`);
+    await p.getByRole("button", { name: "Export my time (CSV)" }).click(); await p.waitForSelector("text=Saved my-time.csv");
+    must(await p.evaluate(() => window.__saved.some((f) => f.filename === "my-time.csv" && /Project,AC-90001,2/.test(f.data))), `${name}: time CSV holds the logged hours`);
     await p.getByRole("button", { name: "By task", exact: true }).click(); await p.waitForSelector("text=Hours by task");
     await p.screenshot({ path: `${out}/timesheet-${name}.png`, fullPage: true });
     await p.evaluate(() => { location.hash = "#raid-AC-90001"; }); await p.waitForSelector("text=Add an item");
@@ -171,7 +174,7 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     must(await p.getByRole("link", { name: "AC-90001" }).isVisible(), `${name}: project in the list`);
     if (name === "light") {
       await p.getByRole("button", { name: "Export CSV" }).click();
-      must((await p.evaluate(() => window.__saved.length)) === 1, "CSV export saved one file");
+      must(await p.evaluate(() => window.__saved.filter((f) => f.filename === "projects.csv").length === 1), "CSV export saved one file");
       const leaked = await p.evaluate(() => { const d = window.__docs.get("projects/AC-90001"); return /painPoints|"arr"/i.test(JSON.stringify(d)); });
       must(!leaked, "project document holds no internal context");
       await p.evaluate(() => { location.hash = "#home"; }); await p.waitForSelector("text=My projects");

@@ -29,3 +29,12 @@ describe("timesheet (5.15)", () => {
     expect(projectHours(e, "AC-1", "2026-12-07")).toEqual({ own: 1, byTask: 2 });
   });
 });
+
+import { flatten, hoursOnTask, timeCsv } from "./timesheet";
+import { csvCell } from "./filters";
+describe("time export (5.14)", () => {
+  const rows = flatten([{ entries: { "p:AC-1": { "2026-12-07": 2 }, "t:AC-1-T001": { "2026-12-08": 1.5, "2026-12-09": 0 }, "n:Admin": { "2026-12-07": 1 } } }]);
+  it("lists only logged hours, in date order", () => { expect(rows.map((r) => r.hours)).toEqual([1, 2, 1.5]); });
+  it("sums hours on one task", () => { expect(hoursOnTask(rows, "AC-1-T001")).toBe(1.5); });
+  it("writes a CSV with kinds", () => { expect(timeCsv(rows, csvCell)).toContain("2026-12-08,Task,AC-1-T001,1.5"); });
+});

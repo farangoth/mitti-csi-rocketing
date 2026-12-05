@@ -1,4 +1,5 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { flatten, hoursOnTask, type Entries } from "../../domain/timesheet";
 import { raiseIssue } from "../../domain/raidActions";
 import { DndContext, KeyboardSensor, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { useSession } from "../session";
@@ -234,6 +235,8 @@ function Drawer({ d, task, editable, api, onClose }: { d: TabProps["d"]; task: P
   const s = useSession();
   const [pick, setPick] = useState("");
   const [issueMsg, setIssueMsg] = useState("");
+  const [logged, setLogged] = useState<number | null>(null);
+  useEffect(() => { let on = true; if (s.store && s.userId && task) void s.store.list(`time/${s.userId}/weeks`).then((w) => on && setLogged(hoursOnTask(flatten(w.map((x) => x.data as { entries?: Entries })), task.key))).catch(() => on && setLogged(null)); return () => { on = false; }; }, [s.store, s.userId, task?.key]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!task) return null;
   const byKey = new Map(d.tasks.map((t) => [t.key, t]));
   const r = taskRag(task, byKey, s.today);
@@ -259,6 +262,7 @@ function Drawer({ d, task, editable, api, onClose }: { d: TabProps["d"]; task: P
         <dt>Delay</dt><dd>{taskDelay(task)} working days (positive means late)</dd>
         <dt>Actual</dt><dd>{task.actualStart ? `Started ${fmtShort(task.actualStart)}` : "Not started"}{task.actualEnd ? `, done ${fmtShort(task.actualEnd)}` : ""}</dd>
         {task.effort ? <><dt>Effort</dt><dd>{task.effort} hours</dd></> : null}
+        <dt>Your logged hours</dt><dd>{logged === null ? "Not available" : `${logged} hours. Only your own time is shown.`}</dd>
       </dl>
       {editable && task.status === "Blocked" && <div><button type="button" disabled={locked || !s.store} onClick={() => void raise()}>Raise an issue</button>{issueMsg && <p role="status" className="muted">{issueMsg}</p>}</div>}
       <h3>Waits for</h3>

@@ -5,7 +5,9 @@ import { Banner, Empty, Loading, fmtShort } from "../components";
 import { asText } from "../../lib/untrusted";
 import { listLive } from "../../engine/store";
 import type { PlanTask } from "../../engine/types";
-import { CAPACITY, NON_PROJECT, addDays, copyWeek, dayTotal, parseHours, projectHours, rowTotal, weekDays, weekStart, weekTotal, type Entries } from "../../domain/timesheet";
+import { use } from "../../lib/claude";
+import { csvCell } from "../../domain/filters";
+import { flatten, timeCsv, CAPACITY, NON_PROJECT, addDays, copyWeek, dayTotal, parseHours, projectHours, rowTotal, weekDays, weekStart, weekTotal, type Entries } from "../../domain/timesheet";
 
 type Mode = "project" | "task";
 type TaskRow = PlanTask & { projectKey: string };
@@ -26,6 +28,15 @@ export function Timesheet() {
   const mine = (data.rows ?? []).filter((r) => !r.archived && r.ownerId === s.sf?.id && r.status !== "Closed" && r.status !== "Cancelled");
   const mineKeys = mine.map((r) => r.key).join(",");
 
+  async function exportTime() {
+    const dl = await use("downloads");
+    if (!dl || !s.store || !s.userId) { setErr("Downloads are not available to this page, so the file could not be saved."); return; }
+    try {
+      const rows = flatten((await s.store.list(`time/${s.userId}/weeks`)).map((x) => x.data as { entries?: Entries }));
+      if (rows.length === 0) { setMsg("You have not logged any hours yet, so there is nothing to export."); return; }
+      await dl.save({ filename: "my-time.csv", data: timeCsv(rows, csvCell) }); setMsg(`Saved my-time.csv with ${rows.length} entries. It holds your own time only.`);
+    } catch (e) { setErr(`The file was not saved. ${e instanceof Error ? e.message : ""} Try again.`.replace("  ", " ")); }
+  }
   useEffect(() => { const m = s.profileMode; if (m === "project" || m === "task") setMode(m); }, [s.profileMode]);
 
   const load = useCallback(async () => {
@@ -97,7 +108,8 @@ export function Timesheet() {
           <strong>Week of {fmtShort(start)}</strong>{" "}
           <button type="button" onClick={() => setStart(addDays(start, 7))}>Next week</button>{" "}
           <button type="button" onClick={() => setStart(weekStart(s.today))}>This week</button>{" "}
-          <button type="button" onClick={() => void copyLast()}>Copy last week</button>
+          <button type="button" onClick={() => void copyLast()}>Copy last week</button>{" "}
+          <button type="button" onClick={() => void exportTime()}>Export my time (CSV)</button>
         </p>
         <div role="group" aria-label="Timesheet mode"><button type="button" aria-pressed={mode === "project"} onClick={() => void chooseMode("project")}>By project</button> <button type="button" aria-pressed={mode === "task"} onClick={() => void chooseMode("task")}>By task</button></div>
         <p aria-live="polite"><strong>{total}</strong> of {CAPACITY} hours{total > CAPACITY ? <> <span className="badge warn">Over capacity by {total - CAPACITY}</span></> : null}. Totals are shown as entered, not capped.</p>
