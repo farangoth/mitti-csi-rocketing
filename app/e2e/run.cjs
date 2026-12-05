@@ -131,7 +131,7 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     for (const tab of ["Overview", "Plan", "RAID", "RACI"]) {
       await p.locator(".ptabs").getByRole("link", { name: tab, exact: true }).click(); await p.waitForTimeout(500);
       const text = await p.locator("body").innerText();
-      for (const bad of ["Internal context", "Paper checklists", "Waiting for site access", "Site access may slip", "Credits", "ARR", "Mitigation", "Effort", "Pat Example@", "Internal sync", "IT has not approved site access", "Said by"]) must(!text.includes(bad), `${name}: customer ${tab} hides "${bad}"`);
+      for (const bad of ["Internal context", "Paper checklists", "Waiting for site access", "Site access may slip", "Credits", "ARR", "Mitigation", "Effort", "Pat Example@", "Internal sync", "IT has not approved site access", "Said by", "Claude advisor", "Scan now", "Create Gmail draft", "Mitti org"]) must(!text.includes(bad), `${name}: customer ${tab} hides "${bad}"`);
       must((await p.locator("nav[aria-label='Main']").count()) === 0 && (await p.locator("nav[aria-label='Main, phone']").count()) === 0, `${name}: navigation is off in customer view (${tab})`);
     }
     await p.locator(".ptabs").getByRole("link", { name: "RAID", exact: true }).click(); await p.getByText("Public risk").waitFor({ timeout: 8000 }).catch(() => {}); must(await p.getByText("Public risk").isVisible() && !(await p.getByText("Site access may slip").count()), `${name}: only the shared RAID item shows`);
@@ -154,6 +154,33 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     console.log(name, "errors", errs);
     must(errs.length === 0, `${name}: no console errors`);
   }
+  // 8.8 item 8 and 5: malformed Claude output is rejected cleanly, and each connector can be off without breaking the page.
+  async function fresh(init) {
+    const q = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage(); const qe = [];
+    q.on("pageerror", (e) => qe.push(e.message)); await q.addInitScript(fake); if (init) await q.addInitScript(init);
+    await q.goto("http://localhost:4173/"); await q.waitForSelector("text=Start a project");
+    await q.locator('a[aria-label="Start AC-90001"]').click(); await q.waitForSelector("text=tasks across"); await q.getByRole("button", { name: "Create project" }).click(); await q.waitForSelector("text=Next steps", { timeout: 20000 });
+    return { q, qe };
+  }
+  for (const bad of [{ summary: 5 }, "not json", { summary: "x", options: [{ title: "t", changes: [{ op: "delete_project", key: "x" }] }] }]) {
+    const { q, qe } = await fresh(`window.__badAnswer = ${JSON.stringify(bad)};`);
+    await q.getByRole("button", { name: "Claude advisor" }).click(); await q.getByRole("button", { name: "Ask Claude" }).click();
+    await q.waitForSelector("[aria-live=polite], [role=alert], .banner, text=couldn't be used, text=not usable, text=no changes", { timeout: 8000 }).catch(() => {});
+    const txt = await q.locator(".advisor").innerText();
+    must((await q.locator(".advisor").getByRole("button", { name: /^Apply/ }).count()) === 0, `malformed answer ${JSON.stringify(bad).slice(0, 40)} offers no Apply button`);
+    must(qe.length === 0, "malformed answer causes no page error");
+  }
+  { const { q, qe } = await fresh("window.__noSample = true;"); await q.getByRole("button", { name: "Claude advisor" }).click();
+    must(await q.getByText(/Claude is not available in this view/).first().isVisible(), "no sample: advisor says it is unavailable");
+    must(await q.getByRole("button", { name: "Scan now" }).isDisabled(), "no sample: Scan now is disabled"); must(qe.length === 0, "no sample: no page error"); }
+  { const q = await (await b.newContext()).newPage(); const qe = []; q.on("pageerror", (e) => qe.push(e.message)); await q.addInitScript(fake); await q.addInitScript("window.__noMcp = true;");
+    await q.goto("http://localhost:4173/"); await q.waitForSelector("text=Start a project");
+    must(await q.getByText(/Connectors are not available to this page/).first().isVisible(), "no mcp: Home says connectors are unavailable"); must(qe.length === 0, "no mcp: no page error"); }
+  // 8.8 item 7: every control has a name, on each main screen.
+  { const { q } = await fresh(); for (const h of ["#project-AC-90001", "#plan-AC-90001", "#raid-AC-90001", "#raci-AC-90001", "#people-AC-90001", "#timesheet", "#team", "#projects", "#home"]) {
+      await q.evaluate((x) => { location.hash = x; }, h); await q.waitForTimeout(700);
+      const bad = await q.evaluate(() => [...document.querySelectorAll("button, a[href], input, select, textarea")].filter((el) => { const t = (el.getAttribute("aria-label") || el.textContent || "").trim(); const id = el.id && document.querySelector(`label[for="${el.id}"]`); const wrapped = el.closest("label"); const lab = el.getAttribute("aria-labelledby"); return !t && !id && !wrapped && !lab && el.type !== "hidden"; }).map((el) => el.outerHTML.slice(0, 80)));
+      must(bad.length === 0, `accessible names on ${h}` + (bad.length ? ` missing: ${bad.slice(0, 2).join(" | ")}` : "")); } }
   // Salesforce down: the page still works, one feature degrades (rule 8).
   const p = await (await b.newContext()).newPage(); await p.addInitScript(fake); await p.addInitScript(() => { window.__sfDown = true; });
   await p.goto("http://localhost:4173/"); await p.waitForSelector("text=Start a project");

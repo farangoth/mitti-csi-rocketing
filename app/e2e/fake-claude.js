@@ -28,6 +28,7 @@
   const sample = async () => { throw { code: "upstream_error" }; };
   sample.json = async (prompt) => {
     window.__prompts.push(prompt);
+    if (window.__badAnswer) return window.__badAnswer;
     if (prompt.includes("<sources>")) {
       const k = /"key":"(AC-[0-9]+-T[0-9]+)"/.exec(prompt)?.[1];
       return { signals: [
@@ -44,5 +45,5 @@
         { op: "add_raid", fields: { type: "Risk", title: "Access may slip", probability: 3, impact: 3 }, reason: "Seen in the plan." }] }] };
   };
   window.__prompts = []; window.__drafts = [];
-  window.claude = { use: async (n) => ({ db, user, mcp, downloads, sample: window.__noSample ? null : sample })[n] ?? null };
+  window.claude = { use: async (n) => (n === "mcp" && window.__noMcp ? null : n === "sample" && window.__noSample ? null : ({ db, user, mcp, downloads, sample })[n] ?? null) };
 })();
