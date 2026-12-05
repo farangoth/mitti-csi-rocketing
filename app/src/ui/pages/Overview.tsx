@@ -18,6 +18,7 @@ import { CustomerPage } from "./Customer";
 import { Advisor } from "../Advisor";
 import { Exports } from "../Exports";
 import { Signals } from "../Signals";
+import { Connected } from "../Connected";
 import { setCustomerMode, useCustomerMode } from "../customerMode";
 import { Banner, Empty, GapText, Loading, RagPill, SafeLink, Badge, days, fmtDate, fmtShort, pct } from "../components";
 
@@ -156,6 +157,7 @@ function View({ d, reload }: { d: Loaded; reload: () => Promise<void> }) {
       <Timeline tasks={tasks} today={s.today} goLive={sum.goLiveForecast} target={sum.goLiveTarget} />
 
       {editable && <Signals d={d} reload={reload} />}
+      <Connected d={d} />
       {editable && <Exports d={d} />}
       <section className="card" aria-labelledby="h-links">
         <h2 id="h-links">Links</h2>

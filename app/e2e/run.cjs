@@ -71,6 +71,11 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     await p.getByRole("button", { name: "Copy MAP" }).click(); await p.waitForSelector("textarea[aria-label='MAP text']");
     const map = await p.locator("textarea[aria-label='MAP text']").inputValue();
     must(/Mutual action plan/.test(map) && !/Waiting for site access|Paper checklists|Internal sync/.test(map), `${name}: MAP holds no internal data`);
+    // cards: each degrades alone
+    await p.evaluate(() => { location.hash = "#project-AC-90001"; });
+    await p.waitForSelector("text=Open in Gong", { timeout: 8000 });
+    must(await p.getByText("No Periscope organization is linked to this Team yet.").isVisible(), `${name}: Mitti org card says why it is empty`);
+    await p.getByText(/No meetings with this customer in the next 7 days/).first().waitFor({ timeout: 8000 }).catch(() => {}); must(await p.getByText(/No meetings with this customer in the next 7 days/).first().isVisible(), `${name}: Meetings card says what is missing`);
     // signals: suggest only, evidence shown, low hidden, accept applies
     await p.evaluate(() => { location.hash = "#project-AC-90001"; }); await p.getByRole("button", { name: "Scan now" }).click(); await p.waitForSelector("text=IT has not approved site access", { timeout: 10000 });
     must(await p.getByText("Show 1 low-confidence signal").isVisible(), `${name}: low-confidence signals are hidden by default`);
