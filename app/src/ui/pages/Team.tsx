@@ -8,6 +8,10 @@ import { sfQuery } from "../../domain/sfClient";
 import { peopleRows, toUnassigned, UNASSIGNED_QUERY, WEEK_CAPACITY, type Unassigned } from "../../domain/team";
 import { Badge, Banner, Empty, Loading, fmtDate } from "../components";
 import { asText, safeHttpsUrl } from "../../lib/untrusted";
+import { use } from "../../lib/claude";
+import { csvCell } from "../../domain/filters";
+import { addDays } from "../../domain/timesheet";
+import { exportTimeOf, listDirectory, type DirectoryEntry } from "../../domain/timeExport";
 
 /** Team, 5.19: people, workload for the next four weeks (not capped at 100 percent), and AC Requests with no owner. Managers and admins only. */
 export function Team() {
@@ -17,6 +21,23 @@ export function Team() {
   const [un, setUn] = useState<Unassigned[] | null>(null);
   const [unErr, setUnErr] = useState("");
   const [region, setRegion] = useState("");
+  const [dir, setDir] = useState<DirectoryEntry[] | null>(null);
+  const [who, setWho] = useState(""); const [from, setFrom] = useState(() => addDays(s.today, -27)); const [to, setTo] = useState(s.today);
+  const [tmsg, setTmsg] = useState<{ tone: "info" | "err"; text: string } | null>(null);
+  useEffect(() => { if (!allowed || !s.store) return; let on = true; listDirectory(s.store).then((x) => on && setDir(x)).catch(() => on && setDir([])); return () => { on = false; }; }, [allowed, s.store]);
+  async function exportTime() {
+    const e = dir?.find((x) => x.id === who); if (!e || !s.store || !s.userId) return;
+    if (from > to) { setTmsg({ tone: "err", text: "The start date is after the end date. Swap them and try again." }); return; }
+    const dl = await use("downloads");
+    if (!dl) { setTmsg({ tone: "err", text: "Downloads are not available to this page, so the file could not be saved." }); return; }
+    try {
+      const r = await exportTimeOf(s.store, e, from, to, { id: s.userId, name: s.name }, new Date().toISOString(), csvCell);
+      if (r.entries === 0) { setTmsg({ tone: "info", text: `${e.name} has no logged hours between those dates. Nothing was saved.` }); return; }
+      const file = `time-${e.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "person"}.csv`;
+      await dl.save({ filename: file, data: r.csv });
+      setTmsg({ tone: "info", text: `Saved ${file} with ${r.entries} entries. The export is logged with your name.` });
+    } catch (err) { setTmsg({ tone: "err", text: `The file was not saved. ${err instanceof Error ? err.message : ""} Try again.`.replace("  ", " ") }); }
+  }
   useEffect(() => {
     if (!allowed || !s.store || !data.rows) return;
     let on = true;
@@ -50,6 +71,18 @@ export function Team() {
             <thead><tr><th scope="col">Person</th><th scope="col">Active projects</th><th scope="col">Off track</th><th scope="col">Tasks due this week</th><th scope="col">Hours, next 4 weeks</th><th scope="col">Load</th></tr></thead>
             <tbody>{people.map((p) => <tr key={p.ownerId}><th scope="row">{asText(p.name)}</th><td>{p.active}</td><td>{p.red}</td><td>{p.dueThisWeek}</td><td>{p.hours}</td><td><Badge tone={p.pct > 100 ? "err" : p.pct >= 80 ? "warn" : "ok"}>{p.pct}% {p.pct > 100 ? "over capacity" : p.pct >= 80 ? "nearly full" : "has room"}</Badge></td></tr>)}</tbody></table></div>
         )}
+      </section>
+      <section className="card" aria-labelledby="h-time"><h2 id="h-time">Export a person's time</h2>
+        <p className="muted">Hours only: date, project or task, and hours. No notes. Each export is logged with your name. Only managers and admins see this.</p>
+        {!dir ? <Loading what="the people list" /> : dir.length === 0 ? <Empty title="No one has logged in yet.">People appear here after they open the platform once.</Empty> : (
+          <div className="actions">
+            <label>Person<select value={who} onChange={(e) => { setWho(e.target.value); setTmsg(null); }}><option value="">Choose a person</option>{dir.map((x) => <option key={x.id} value={x.id}>{asText(x.name)}</option>)}</select></label>
+            <label>From<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+            <label>To<input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
+            <button type="button" disabled={!who} onClick={() => void exportTime()}>Export time CSV</button>
+          </div>
+        )}
+        {tmsg && <Banner tone={tmsg.tone}>{tmsg.text}</Banner>}
       </section>
       <section className="card" aria-labelledby="h-un"><h2 id="h-un">Unassigned AC Requests{un ? ` (${shown.length})` : ""}</h2>
         {regions.length > 1 && <label>Region<select value={region} onChange={(e) => setRegion(e.target.value)}><option value="">All regions</option>{regions.map((r) => <option key={r} value={r}>{asText(r)}</option>)}</select></label>}

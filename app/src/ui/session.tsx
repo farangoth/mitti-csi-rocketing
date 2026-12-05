@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { use, type McpCap } from "../lib/claude";
 import { claudePort, createStore, type Doc, type Store } from "../engine/store";
 import { todayIn, type ISODate } from "../engine/workdays";
+import { rememberViewer } from "../domain/timeExport";
 import { detectRole, effectiveRole, ROLES, type Detected, type EffectiveRole, type Role } from "../domain/roles";
 import { getSfUser, type SfUser } from "../domain/sfClient";
 
@@ -50,6 +51,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           adminRole = a && ROLES.includes(a.role as Role) && a.active !== false ? (a.role as Role) : null;
         } catch (e) { dbError = `The database did not answer: ${e instanceof Error ? e.message : String(e)} Reload the page to try again.`; }
       } else dbError = "The database is not available to this page. Open the published artifact while signed in.";
+      if (store && userId && (name || sf?.name)) void rememberViewer(store, userId, name || sf?.name || "", sf?.id ?? "").catch(() => undefined);
       const detected = detectRole(sf?.title);
       const profileRole = profile && ROLES.includes(profile.role as Role) ? (profile.role as Role) : null;
       const userTz = typeof profile?.timezone === "string" ? profile.timezone : tz;

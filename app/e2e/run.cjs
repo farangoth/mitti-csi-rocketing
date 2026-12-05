@@ -121,6 +121,9 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     await p.evaluate(() => { location.hash = "#team"; }); await p.waitForSelector("text=Unassigned AC Requests", { timeout: 8000 });
     await p.waitForSelector("table.plan", { timeout: 8000 });
     must(await p.getByRole("rowheader", { name: /Test Owner|Unknown/ }).first().isVisible(), `${name}: team lists the project owner`);
+    await p.locator("#h-time ~ div select").selectOption({ label: "Test Owner" }); await p.getByRole("button", { name: "Export time CSV" }).click();
+    await p.waitForSelector("text=/Saved time-test-owner.csv|no logged hours/", { timeout: 8000 });
+    must(await p.evaluate(() => !window.__saved.some((f) => /^time-/.test(f.filename) && /notes/i.test(f.data))), `${name}: the time export holds hours only`);
     must(/%/.test(await p.locator("table.plan tbody").innerText()), `${name}: team shows load as a percentage`);
     await p.screenshot({ path: `${out}/team-${name}.png`, fullPage: true });
     // archived: archive a task from the drawer, see it under Archived items, restore it
