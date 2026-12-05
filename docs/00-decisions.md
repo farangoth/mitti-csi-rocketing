@@ -46,3 +46,4 @@
 | D39 | Go-live and handover each have a target, forecast, baseline, and actual. Forecast vs target shows on the header, list, plan, customer view, and reports, and both gaps drive the RAG. | 3.4b |
 | D40 | Colors only through Shift UI tokens plus one brand token (Spark); the 29 Shift UI icons only, through one `AppIcon` component, with text where none fits; no emoji in the UI; warning text only on cards. | 7.12, 7.13 |
 | D41 | Trial: Funnel Display Bold is used for the main headers (page title and section titles) in the app, reversing part of D35. Body text stays Geist. One token (`--font-display`) switches it back. Confirm or revert after the demo. | 7.11 |
+| D42 | Plan length follows the effort data (D26 durations), not the tier window. A plan can finish well before the target date, and the gap to target shows it as early. Padding plans to the tier window is parked in 99-improvements.md. | 3.5, 3.4b |

@@ -80,3 +80,7 @@
 | I-50 | **Customer login and access**: customers sign in, see their project, and update tasks they own. | Reverses D3 for the long term. Covers Rocketlane Must Have CC-003. Needs external identity, a customer-safe data model (section 2.6 becomes an access rule, not a display switch), and a security review. |
 | I-51 | **Full Trumpet integration**: platform widgets inside the customer's pod (plan, next steps, RACI) with **live two-way sync**. | Goes beyond the MAP push (I-35). Uses Trumpet's MCP and widget tools; needs the Trumpet connector working and Enablement and RevOps approval for custom objects (R4). |
 | I-52 | **Mitti's full icon library**: switch `AppIcon` to `@safetyculture/icons-react` (405 icons, owned by the design-system team). | Needs access to SafetyCulture's private GitHub package registry. Only the `AppIcon` map changes (7.13). |
+
+## Pad plans to the tier window (parked by D42)
+
+Plans follow the effort data, so a Standard plan can finish many working days before the tier window. If the team wants plans that fill the window, add a buffer or stretch option to the generator. Not built in the MVP.
