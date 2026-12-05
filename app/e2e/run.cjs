@@ -47,6 +47,10 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     await p.getByLabel("Add a comment").fill("Internal comment text"); await p.getByRole("button", { name: "Add comment" }).click(); await p.waitForSelector("text=Internal comment text", { timeout: 8000 });
     await p.getByRole("button", { name: "Archive", exact: true }).first().click(); await p.waitForSelector("text=Comment archived."); await p.getByRole("button", { name: "Undo" }).last().click(); await p.waitForSelector("text=Comment restored.");
     must(await p.getByText("Internal comment text").first().isVisible(), `${name}: a comment can be added, archived, and restored`);
+    await p.getByLabel("Link address").fill("javascript:alert(1)"); await p.getByRole("button", { name: "Add link" }).click(); await p.waitForSelector("text=Links must start with https://");
+    await p.getByLabel("Link address").fill("https://docs.example.com/plan-secret-doc"); await p.getByLabel("Link name").fill("Site access form"); await p.getByRole("button", { name: "Add link" }).click(); await p.waitForSelector("text=Link added.", { timeout: 8000 });
+    must((await p.locator("a[href='https://docs.example.com/plan-secret-doc'][rel*=noopener]").count()) === 1, `${name}: a link is added as a safe https link`);
+    await p.getByRole("button", { name: "Archive link Site access form" }).click(); await p.waitForSelector("text=Link archived."); await p.locator("section[aria-labelledby^=h-ln-]").getByRole("button", { name: "Undo" }).click(); await p.waitForSelector("text=Link restored.");
     must(await p.getByText("Your logged hours").isVisible(), `${name}: drawer shows your logged hours`);
     await p.getByRole("button", { name: "Close", exact: true }).click();
     await p.getByRole("button", { name: "Board", exact: true }).click(); await p.waitForSelector("[data-column='Blocked']");
@@ -208,7 +212,7 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     for (const tab of ["Overview", "Plan", "RAID", "RACI"]) {
       await p.locator(".ptabs").getByRole("link", { name: tab, exact: true }).click(); await p.waitForTimeout(500);
       const text = await p.locator("body").innerText();
-      for (const bad of ["Internal context", "Paper checklists", "Waiting for site access", "Site access may slip", "Credits", "ARR", "Mitigation", "Effort", "Pat Example@", "Internal sync", "IT has not approved site access", "Said by", "Internal comment text", "Claude advisor", "Scan now", "Create Gmail draft", "Mitti org"]) must(!text.includes(bad), `${name}: customer ${tab} hides "${bad}"`);
+      for (const bad of ["Internal context", "Paper checklists", "Waiting for site access", "Site access may slip", "Credits", "ARR", "Mitigation", "Effort", "Pat Example@", "Internal sync", "IT has not approved site access", "Said by", "plan-secret-doc", "Site access form", "Internal comment text", "Claude advisor", "Scan now", "Create Gmail draft", "Mitti org"]) must(!text.includes(bad), `${name}: customer ${tab} hides "${bad}"`);
       must((await p.locator("nav[aria-label='Main']").count()) === 0 && (await p.locator("nav[aria-label='Main, phone']").count()) === 0, `${name}: navigation is off in customer view (${tab})`);
     }
     await p.locator(".ptabs").getByRole("link", { name: "RAID", exact: true }).click(); await p.getByText("Public risk").waitFor({ timeout: 8000 }).catch(() => {}); must(await p.getByText("Public risk").isVisible() && !(await p.getByText("Site access may slip").count()), `${name}: only the shared RAID item shows`);

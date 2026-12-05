@@ -31,8 +31,11 @@ Written on Thursday 10 December 2026 for the rehearsal. It follows the script in
 - Periscope shows seat usage only. It needs the Periscope organization ID on the Team record.
 - The Gantt can be dragged with a mouse. The Plan tab is the keyboard alternative.
 - Built since the first list: print from the customer view, archived items with Restore, baseline ghost bars on the Gantt, time per task and "Export my time CSV", import tasks from CSV, task comments, Reports made by Claude, and the template editor.
-- Template editor: rows can be edited, added, and reordered, never deleted. Publishing needs write access to the `templates` database path, which the rules give to the artifact owner only. Other managers can edit and preview a draft but the publish will say it was not saved. Integration, Content Design, and Assisted Trial templates, personal templates, and add-on task sets are not built.
-- Not built: swimlanes, file attachments, time CSV for other people.
+- Template editor: rows can be edited, added, and reordered, never deleted. Publishing needs write access to the `templates` database path, which the rules give to the artifact owner only. Other managers can edit and preview a draft but the publish will say it was not saved. Integration, Content Design, and Assisted Trial templates are not built.
+- Also built: Kanban swimlanes (owner, phase, group), time CSV for other people (managers and admin only, hours only, each export logged in `timeExports`), task sets (save a group or plan as a personal set, add sets or add-ons to a project), and links on tasks.
+- Task sets and the people list for the time export are stored in `personalSets/{userId}/sets` and `directory/{userId}`. The database default lets any signed-in viewer read these paths, so "personal" means kept under your name, not hidden.
+- Attachments are https links only. The artifact has no file store, so files cannot be uploaded. Links are internal and never in the customer view.
+- Not built: publishing a task set or template to a shared library for the whole team (the `templates` path is owner-write), Integration, Content Design, and Assisted Trial templates.
 
 ## Release blockers checked (8.8)
 
