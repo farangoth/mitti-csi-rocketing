@@ -11,6 +11,7 @@ import { Projects } from "./pages/Projects";
 import { Welcome } from "./pages/Welcome";
 import { Timesheet } from "./pages/Timesheet";
 import { Team } from "./pages/Team";
+import { Reports } from "./pages/Reports";
 import { can } from "../domain/roles";
 import { Banner } from "./components";
 import { Checks } from "./pages/Checks";
@@ -26,7 +27,7 @@ function Logo() {
   );
 }
 
-const NAV = [["home", "Home"], ["projects", "Projects"], ["timesheet", "Timesheet"], ["team", "Team"], ["checks", "Build checks"]] as const;
+const NAV = [["home", "Home"], ["projects", "Projects"], ["timesheet", "Timesheet"], ["team", "Team"], ["reports", "Reports"], ["checks", "Build checks"]] as const;
 
 export function Shell(): ReactNode {
   const route = useRoute(); const s = useSession(); const cm = useCustomerMode();
@@ -48,6 +49,7 @@ export function Shell(): ReactNode {
             {route.name === "welcome" && <Welcome />}
             {route.name === "timesheet" && <Timesheet />}
             {route.name === "team" && <Team />}
+            {route.name === "reports" && <Reports />}
             {route.name === "start" && <StartProject sfId={route.sfId} />}
             {route.name === "project" && <Overview projectKey={route.key} tab={route.tab} />}
             {(route.name === "checks" || route.name === "engine" || route.name === "gantt") && <Checks route={route.name} />}

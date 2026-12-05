@@ -88,6 +88,18 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     await p.getByRole("button", { name: "Copy MAP" }).click(); await p.waitForSelector("textarea[aria-label='MAP text']");
     const map = await p.locator("textarea[aria-label='MAP text']").inputValue();
     must(/Mutual action plan/.test(map) && !/Waiting for site access|Paper checklists|Internal sync/.test(map), `${name}: MAP holds no internal data`);
+    // reports: Claude designs once, the platform draws it, bad definitions are rejected
+    await p.evaluate(() => { location.hash = "#reports"; }); await p.waitForSelector("text=New report with Claude");
+    await p.getByLabel("What do you want to see?").fill("Open tasks by phase"); await p.getByRole("button", { name: "Create with Claude" }).click();
+    await p.waitForSelector("ul.bars", { timeout: 10000 }); must((await p.locator("ul.bars li").count()) >= 2, `${name}: report draws a bar per phase`);
+    await p.getByRole("button", { name: "Save report" }).click(); await p.waitForSelector("text=Report saved.");
+    must(await p.getByText(/snapshot from/i).first().isVisible(), `${name}: saved report opens and marks the note as a snapshot`);
+    await p.getByRole("button", { name: "Archive this report" }).click(); await p.waitForSelector("text=Report archived."); await p.getByRole("button", { name: "Undo" }).click(); await p.waitForSelector("text=Report restored.");
+    await p.evaluate(() => { window.__reportDef = { title: "Bad", collection: "time", visual: "pie", measure: { kind: "median" } }; });
+    await p.getByLabel("What do you want to see?").fill("Hours"); await p.getByRole("button", { name: "Create with Claude" }).click(); await p.waitForSelector("text=Claude's report could not be used", { timeout: 8000 });
+    must(await p.getByText(/Time is not available in reports yet/).isVisible(), `${name}: a bad definition is rejected with the reason`);
+    await p.evaluate(() => { window.__reportDef = undefined; });
+    await p.screenshot({ path: `${out}/reports-${name}.png`, fullPage: true });
     // team: workload is shown and not capped; unassigned requests are listed
     await p.evaluate(() => { location.hash = "#team"; }); await p.waitForSelector("text=Unassigned AC Requests", { timeout: 8000 });
     await p.waitForSelector("table.plan", { timeout: 8000 });
@@ -215,7 +227,7 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     await q.goto("http://localhost:4173/"); await q.waitForSelector("text=Start a project");
     must(await q.getByText(/Connectors are not available to this page/).first().isVisible(), "no mcp: Home says connectors are unavailable"); must(qe.length === 0, "no mcp: no page error"); }
   // 8.8 item 7: every control has a name, on each main screen.
-  { const { q } = await fresh(); for (const h of ["#project-AC-90001", "#plan-AC-90001", "#raid-AC-90001", "#raci-AC-90001", "#people-AC-90001", "#timesheet", "#team", "#projects", "#home"]) {
+  { const { q } = await fresh(); for (const h of ["#project-AC-90001", "#plan-AC-90001", "#raid-AC-90001", "#raci-AC-90001", "#people-AC-90001", "#timesheet", "#team", "#reports", "#projects", "#home"]) {
       await q.evaluate((x) => { location.hash = x; }, h); await q.waitForTimeout(700);
       const bad = await q.evaluate(() => [...document.querySelectorAll("button, a[href], input, select, textarea")].filter((el) => { const t = (el.getAttribute("aria-label") || el.textContent || "").trim(); const id = el.id && document.querySelector(`label[for="${el.id}"]`); const wrapped = el.closest("label"); const lab = el.getAttribute("aria-labelledby"); return !t && !id && !wrapped && !lab && el.type !== "hidden"; }).map((el) => el.outerHTML.slice(0, 80)));
       must(bad.length === 0, `accessible names on ${h}` + (bad.length ? ` missing: ${bad.slice(0, 2).join(" | ")}` : "")); } }

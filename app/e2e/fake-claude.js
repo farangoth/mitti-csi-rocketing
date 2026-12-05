@@ -29,6 +29,7 @@
   sample.json = async (prompt) => {
     window.__prompts.push(prompt);
     if (window.__badAnswer) return window.__badAnswer;
+    if (prompt.includes("<fields>")) return window.__reportDef ?? { title: "Open tasks by phase", description: "Counts open tasks.", collection: "tasks", filters: [{ field: "status", op: "neq", value: "Done" }], groupBy: "phase", measure: { kind: "count", field: null }, visual: "bar", narrative: "Build has the most open work." };
     if (prompt.includes("<customer_view>")) return { summary: "A short update.", email: { subject: "Example Foods update", body: "Hello,\n\nThe project is on track.\n\nBest regards" } };
     if (prompt.includes("<request>")) { const k = /"key":"(AC-[0-9]+-T[0-9]+)"/.exec(prompt)?.[1]; return { summary: "Build moves.", assumptions: ["Two weeks."], options: [{ title: "Delay Build", tradeoff: "Go-live moves.", changes: [{ op: "update_task", key: k, fields: { duration: 4 }, reason: "Longer." }] }] }; }
     if (prompt.includes("<setup>")) return { summary: "Within scope.", warnings: ["One extra use case is over the Standard allowance."], options: [] };
