@@ -19,6 +19,7 @@ import { Advisor } from "../Advisor";
 import { Exports } from "../Exports";
 import { Signals } from "../Signals";
 import { Connected } from "../Connected";
+import { Archived } from "../Archived";
 import { setCustomerMode, useCustomerMode } from "../customerMode";
 import { Banner, Empty, GapText, Loading, RagPill, SafeLink, Badge, days, fmtDate, fmtShort, pct } from "../components";
 
@@ -158,6 +159,7 @@ function View({ d, reload }: { d: Loaded; reload: () => Promise<void> }) {
 
       {editable && <Signals d={d} reload={reload} />}
       <Connected d={d} />
+      {editable && <Archived d={d} reload={reload} />}
       {editable && <Exports d={d} />}
       <section className="card" aria-labelledby="h-links">
         <h2 id="h-links">Links</h2>

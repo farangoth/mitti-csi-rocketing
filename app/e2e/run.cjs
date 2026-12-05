@@ -81,6 +81,15 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     must(await p.getByRole("rowheader", { name: /Test Owner|Unknown/ }).first().isVisible(), `${name}: team lists the project owner`);
     must(/%/.test(await p.locator("table.plan tbody").innerText()), `${name}: team shows load as a percentage`);
     await p.screenshot({ path: `${out}/team-${name}.png`, fullPage: true });
+    // archived: archive a task from the drawer, see it under Archived items, restore it
+    await p.evaluate(() => { location.hash = "#plan-AC-90001"; }); await p.waitForSelector("table.plan");
+    const arow = p.locator("table.plan tbody tr").filter({ has: p.locator("select[aria-label^='Status of']") }).nth(2);
+    const atitle = await arow.locator("input[aria-label^='Title of']").inputValue();
+    await arow.getByRole("button", { name: /^Open / }).click(); await p.getByRole("button", { name: "Archive this task" }).click();
+    await p.evaluate(() => { location.hash = "#project-AC-90001"; }); await p.getByText(/Archived items \(/).first().click();
+    await p.getByText(atitle).first().waitFor({ timeout: 8000 });
+    await p.getByRole("button", { name: "Restore" }).first().click(); await p.waitForSelector("text=restored:", { timeout: 8000 });
+    must(true, `${name}: an archived task is listed and can be restored`);
     // cards: each degrades alone
     await p.evaluate(() => { location.hash = "#project-AC-90001"; });
     await p.waitForSelector("text=Open in Gong", { timeout: 8000 });
