@@ -62,7 +62,7 @@ app/                       the code (you create it on day one)
 
 - UI frames to match: the "Delivery Platform UI frames" design canvas, built on Shift UI (7.11).
 
-- Design system: **Shift UI** (D35, 7.11). Geist for the app; Funnel Display Bold only on exports and print.
+- Design system: **Shift UI** (D35, 7.11). Geist for body text; Funnel Display Bold for main headers (D41 trial) and on exports and print.
 - Use the role tokens in 7.4, never raw hex in components. Light and dark themes.
 - RAG and status always have a label or icon, never colour alone.
 - Icons: only the 29 Shift UI icons, always through `AppIcon` and its name map (7.13). Where none fits, use text. Never add another icon library.

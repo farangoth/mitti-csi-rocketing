@@ -186,7 +186,7 @@ The organisation's default design system for Claude designs is **Shift UI, Mitti
 | Components | Specified here | Real React components (Button, Badge, Tabs, Card, Input, Select, ProgressBar, Banner, Tag, Avatar, Dialog) | Use Shift UI's components in the React build |
 | Logo | Endorsement logo | Placeholder "M" wordmark | Our official endorsement logo |
 
-**Decided (D35):** the proposals above apply. Where 7.2 to 7.5 disagree with this table, this table wins. Funnel Display Bold stays for exports, the printed overview, and the email summary header.
+**Decided (D35, partly reversed by D41):** the proposals above apply, except that Funnel Display Bold is trialled for the main headers (D41). Where 7.2 to 7.5 disagree with this table, this table wins. Funnel Display Bold stays for exports, the printed overview, and the email summary header.
 
 ## 7.12 Colors and icons check (2026-12-05)
 

@@ -15,6 +15,7 @@
   --positive-fg: #257c42; --positive-bg: #f2faf4;
   --warning-fg: #844c08;  --warning-bg: #fdf8f0;
   --negative-fg: #8e1608; --negative-bg: #fdf3f0;
+  --font-display: "Funnel Display", var(--font-sans); /* D41 trial. Set to var(--font-sans) to revert. */
   --font-sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   color-scheme: light;

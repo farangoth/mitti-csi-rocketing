@@ -3,8 +3,8 @@
 body { margin: 0; background: var(--bg); color: var(--text); font: 400 14px/20px var(--font-sans); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 main { max-width: 1440px; margin: 0 auto; padding: 24px 16px; }
-h1 { font: 600 28px/36px var(--font-sans); letter-spacing: -0.02em; margin: 0 0 4px; }
-h2 { font: 700 18px/26px var(--font-sans); margin: 0 0 8px; }
+h1 { font: 700 28px/36px var(--font-display); margin: 0 0 4px; }
+h2 { font: 700 18px/26px var(--font-display); margin: 0 0 8px; }
 .muted { color: var(--text-muted); font-size: 12px; line-height: 16px; }
 .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); margin-top: 24px; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
