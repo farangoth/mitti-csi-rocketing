@@ -8,12 +8,29 @@ import { GanttSpike } from "./spike/GanttSpike";
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null;
 
-/** Find the first string under any of the given keys, searching nested objects. UNVERIFIED payload shape. */
+/** Connector payloads may be an object, a JSON string, or MCP content blocks. UNVERIFIED in the artifact, so normalise. */
+function normalise(v: unknown): unknown {
+  if (typeof v === "string") { try { return normalise(JSON.parse(v)); } catch { return v; } }
+  if (isObj(v) && Array.isArray(v.content)) {
+    const t = v.content.find((c): c is Obj => isObj(c) && typeof c.text === "string");
+    if (t) return normalise(t.text);
+  }
+  return v;
+}
+
+/** Find the first string under any of the given keys, searching nested objects. */
 function pick(v: unknown, keys: string[], depth = 0): string {
   if (!isObj(v) || depth > 3) return "";
   for (const k of keys) { const x = v[k]; if (typeof x === "string" && x) return x; }
   for (const x of Object.values(v)) { const r = pick(x, keys, depth + 1); if (r) return r; }
   return "";
+}
+
+/** getUserInfo returns identity.displayName and identity.title (checked 2026-12-05). */
+export function parseUserInfo(payload: unknown): { name: string; title: string } {
+  const p = normalise(payload);
+  const id = isObj(p) && isObj(p.identity) ? p.identity : p;
+  return { name: pick(id, ["displayName", "name", "Name"]), title: pick(id, ["title", "Title"]) };
 }
 
 function UserCard() {
@@ -36,7 +53,7 @@ function SalesforceCard() {
     const mcp = await use("mcp");
     if (!mcp) return "absent" as const;
     const r = await mcp.callTool(SALESFORCE, "getUserInfo", {});
-    return { name: pick(r.payload, ["name", "Name", "display_name"]), title: pick(r.payload, ["title", "Title"]), raw: asText(r.payload) };
+    return { ...parseUserInfo(r.payload), raw: asText(r.payload) };
   });
   return (
     <Card title="Salesforce (getUserInfo)" state={s} absentText="Connectors are not available to this page. Check that the Salesforce Read only connector is connected." action={<button onClick={reload}>Retry</button>}>
