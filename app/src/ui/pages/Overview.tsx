@@ -16,6 +16,7 @@ import { RaciPage } from "./Raci";
 import { PeoplePage } from "./People";
 import { CustomerPage } from "./Customer";
 import { Advisor } from "../Advisor";
+import { Exports } from "../Exports";
 import { setCustomerMode, useCustomerMode } from "../customerMode";
 import { Banner, Empty, GapText, Loading, RagPill, SafeLink, Badge, days, fmtDate, fmtShort, pct } from "../components";
 
@@ -153,6 +154,7 @@ function View({ d, reload }: { d: Loaded; reload: () => Promise<void> }) {
 
       <Timeline tasks={tasks} today={s.today} goLive={sum.goLiveForecast} target={sum.goLiveTarget} />
 
+      {editable && <Exports d={d} />}
       <section className="card" aria-labelledby="h-links">
         <h2 id="h-links">Links</h2>
         <ul>

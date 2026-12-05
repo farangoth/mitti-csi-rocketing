@@ -63,6 +63,14 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
       must(gmsg.length > 0, `${name}: gantt drag answered (${gmsg.slice(0, 70)})`);
       await p.screenshot({ path: `${out}/gantt-${name}.png`, fullPage: true });
     }
+    // exports: draft and MAP carry customer-visible data only
+    await p.evaluate(() => { location.hash = "#project-AC-90001"; }); await p.getByRole("button", { name: "Create Gmail draft" }).click(); await p.waitForSelector("text=Nothing was sent");
+    const draft = await p.evaluate(() => JSON.stringify(window.__drafts[0] ?? null));
+    must(draft !== "null" && !/Waiting for site access|Site access may slip|Paper checklists|Internal sync|ARR|credit/i.test(draft), `${name}: Gmail draft holds no internal data`);
+    must(!/Send the kickoff agenda/.test(draft), `${name}: draft leaves out internal next steps`);
+    await p.getByRole("button", { name: "Copy MAP" }).click(); await p.waitForSelector("textarea[aria-label='MAP text']");
+    const map = await p.locator("textarea[aria-label='MAP text']").inputValue();
+    must(/Mutual action plan/.test(map) && !/Waiting for site access|Paper checklists|Internal sync/.test(map), `${name}: MAP holds no internal data`);
     // advisor: suggest only, nothing changes before Apply
     await p.evaluate(() => { location.hash = "#project-AC-90001"; }); await p.getByRole("button", { name: "Claude advisor" }).click();
     await p.getByRole("button", { name: "Ask Claude" }).click(); await p.waitForSelector("text=Shorten a task", { timeout: 10000 });

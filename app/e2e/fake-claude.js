@@ -8,6 +8,7 @@
     Onboarding_Contact__c: "003000000000001AAA", Customer_Pain_Points__c: "Paper checklists get lost.", Team_ARR__c: 12000, ...extra });
   const mcp = { callTool: async (server, tool, input) => {
     if (window.__sfDown) throw new Error("Connector unavailable");
+    if (tool === "create_draft") { window.__drafts.push(input); return { payload: { id: "d1", viewUrl: "https://mail.example.com/draft/d1" } }; }
     if (tool === "getUserInfo") return { payload: { identity: { userId: "005000000000001AAA", displayName: "Test Owner", title: "Customer Onboarding Manager", email: "test.owner@example.com" }, manager: { identity: { displayName: "Test Manager" } } } };
     const q = input.q || "";
     if (/FROM Contact/.test(q)) return { payload: JSON.stringify({ totalSize: 1, done: true, records: [{ Id: "003000000000001AAA", Name: "Sam Example", Email: "sam@example.com", Title: "Operations lead" }] }) };
@@ -34,6 +35,6 @@
         { op: "add_next_step", fields: { title: "Ask for site access", owner: "Alex", due: "2027-01-12" }, reason: "Unblocks Build." },
         { op: "add_raid", fields: { type: "Risk", title: "Access may slip", probability: 3, impact: 3 }, reason: "Seen in the plan." }] }] };
   };
-  window.__prompts = [];
+  window.__prompts = []; window.__drafts = [];
   window.claude = { use: async (n) => ({ db, user, mcp, downloads, sample: window.__noSample ? null : sample })[n] ?? null };
 })();
