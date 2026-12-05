@@ -30,7 +30,9 @@ Written on Thursday 10 December 2026 for the rehearsal. It follows the script in
 - The Team view lists everyone who owns a started project. It does not yet filter to the manager's regions, and the unassigned list uses the region of the person who created the request (`Created_by_L2_Region__c`), because `Region__c` is empty on most requests.
 - Periscope shows seat usage only. It needs the Periscope organization ID on the Team record.
 - The Gantt can be dragged with a mouse. The Plan tab is the keyboard alternative.
-- Not built: swimlanes, show archived, comments and attachments in the task drawer, time per task in the drawer, Reports made by Claude, the template editor, overview print, import tasks, time CSV.
+- Built since the first list: print from the customer view, archived items with Restore, baseline ghost bars on the Gantt, time per task and "Export my time CSV", import tasks from CSV, task comments, Reports made by Claude, and the template editor.
+- Template editor: rows can be edited, added, and reordered, never deleted. Publishing needs write access to the `templates` database path, which the rules give to the artifact owner only. Other managers can edit and preview a draft but the publish will say it was not saved. Integration, Content Design, and Assisted Trial templates, personal templates, and add-on task sets are not built.
+- Not built: swimlanes, file attachments, time CSV for other people.
 
 ## Release blockers checked (8.8)
 

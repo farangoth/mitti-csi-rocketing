@@ -100,6 +100,20 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     must(await p.getByText(/Time is not available in reports yet/).isVisible(), `${name}: a bad definition is rejected with the reason`);
     await p.evaluate(() => { window.__reportDef = undefined; });
     await p.screenshot({ path: `${out}/reports-${name}.png`, fullPage: true });
+    // templates: edit, check, preview, publish a new version
+    await p.evaluate(() => { location.hash = "#templates"; }); await p.waitForSelector("text=Preview with a sample setup", { timeout: 8000 });
+    await p.getByRole("button", { name: "Preview plan" }).click(); await p.waitForSelector("text=This setup makes", { timeout: 8000 });
+    must(await p.locator("table.plan").nth(1).locator("tbody tr").count() > 5, `${name}: template preview lists tasks`);
+    const pub = p.getByRole("button", { name: /^Publish version/ }); await pub.waitFor();
+    const first = p.locator("input[aria-label^='Waits for']").nth(1); const old = await first.inputValue();
+    await first.fill("does-not-exist"); await p.waitForSelector("text=Fix these before publishing");
+    must(await pub.isDisabled(), `${name}: a bad predecessor blocks publishing`);
+    await first.fill(old);
+    await p.locator("input[aria-label^='Title of']").nth(2).fill("Edited in the template editor");
+    await p.waitForSelector("text=Changed title on");
+    await pub.click(); await p.waitForSelector("text=is published with", { timeout: 8000 });
+    must(await p.getByText(/Existing projects keep the plan they have/).isVisible(), `${name}: publish says projects keep their plan`);
+    await p.screenshot({ path: `${out}/templates-${name}.png`, fullPage: true });
     // team: workload is shown and not capped; unassigned requests are listed
     await p.evaluate(() => { location.hash = "#team"; }); await p.waitForSelector("text=Unassigned AC Requests", { timeout: 8000 });
     await p.waitForSelector("table.plan", { timeout: 8000 });
@@ -227,7 +241,7 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     await q.goto("http://localhost:4173/"); await q.waitForSelector("text=Start a project");
     must(await q.getByText(/Connectors are not available to this page/).first().isVisible(), "no mcp: Home says connectors are unavailable"); must(qe.length === 0, "no mcp: no page error"); }
   // 8.8 item 7: every control has a name, on each main screen.
-  { const { q } = await fresh(); for (const h of ["#project-AC-90001", "#plan-AC-90001", "#raid-AC-90001", "#raci-AC-90001", "#people-AC-90001", "#timesheet", "#team", "#reports", "#projects", "#home"]) {
+  { const { q } = await fresh(); for (const h of ["#project-AC-90001", "#plan-AC-90001", "#raid-AC-90001", "#raci-AC-90001", "#people-AC-90001", "#timesheet", "#team", "#reports", "#templates", "#projects", "#home"]) {
       await q.evaluate((x) => { location.hash = x; }, h); await q.waitForTimeout(700);
       const bad = await q.evaluate(() => [...document.querySelectorAll("button, a[href], input, select, textarea")].filter((el) => { const t = (el.getAttribute("aria-label") || el.textContent || "").trim(); const id = el.id && document.querySelector(`label[for="${el.id}"]`); const wrapped = el.closest("label"); const lab = el.getAttribute("aria-labelledby"); return !t && !id && !wrapped && !lab && el.type !== "hidden"; }).map((el) => el.outerHTML.slice(0, 80)));
       must(bad.length === 0, `accessible names on ${h}` + (bad.length ? ` missing: ${bad.slice(0, 2).join(" | ")}` : "")); } }
