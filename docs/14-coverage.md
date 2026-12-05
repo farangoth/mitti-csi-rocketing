@@ -8,26 +8,26 @@
 
 | Section | Feature | Status | Notes |
 |---|---|---|---|
-| 5.1 | Home, Projects, Project tabs (Overview, Plan, RAID, RACI, People, Activity) | Built | Gantt and Plan share the project tab row. |
-| 5.1 | My tasks | Partly | A block on Home, with inline Start and Mark done. There is no separate page. |
-| 5.1 | Time tab per project | Partly | The Timesheet page has both modes. The task drawer shows your hours on that task. No project Time tab. |
-| 5.1 | Top bar search, Refresh with data age | Not built | Use the Projects filters. Salesforce data is read when a project opens. |
-| 5.1 | Modules switched off per project (P7) | Not built | The flags are stored on the project and nothing reads them yet. |
+| 5.1 | Home, Projects, Project tabs (Overview, Plan, Gantt, RAID, RACI, People, Time, Activity) | Built | Gantt and Plan share the project tab row. |
+| 5.1 | My tasks | Built | A page (`#my-tasks`) and a block on Home, with inline Start and Mark done. |
+| 5.1 | Time tab per project | Built | Your own hours on the project, by task and by week. Other people's time is never shown. |
+| 5.1 | Top bar search, Refresh with data age | Built | Search finds projects by key, account, owner, or region. Tasks are found in the Plan tab. The Overview shows the age of the Salesforce copy and a Refresh button. |
+| 5.1 | Modules switched off per project (P7) | Built | RAID, RACI, Gantt, Next steps, and the Time tab. RAG and the other flags are stored and not switchable. |
 | 5.2 | Home | Built | Start a project, My projects by RAG, My tasks for your team, Customer meetings from Calendar. |
 | 5.2 | Projects I follow (internal viewers) | Not built | Internal viewers see the full Projects list. |
 | 5.3 | Projects list: filters, saved filters, default view, sort, CSV, flags | Built | |
 | 5.4 | Start a project: setup form with badges, plan preview with gap to target, create | Built | Plan follows the Salesforce start date (D43) and the effort data (D42). |
-| 5.4 | Edit setup after creation | Not built | Use the plan itself, or ask for the setup editor in phase 2. |
+| 5.4 | Edit setup after creation | Partly | Region, links, Periscope organization ID, and templates planned. Tier, use cases, and rollout change the plan, so they are not editable. |
 | 5.4 | Create a project by hand (managers) | Not built | Projects come from AC Requests (P2). |
 | 5.5 | Overview: key dates, next steps, at risk, timeline, scope meter, links, Mitti org, meetings, calls, context | Built | The scope meter has no Change Request link yet. |
 | 5.5 | Project status and owner change, with Salesforce reminder on close | Built | Managers and admin change owners. Owners can close their own. Logged. |
-| 5.5 | Archive a project | Not built | Tasks, RAID, next steps, people, RACI, comments, links, task sets, and reports can be archived. Projects cannot. |
+| 5.5 | Archive a project | Built | Managers and admin archive from the Overview and restore from Projects. |
 | 5.6 | List with inline edit | Built | |
 | 5.6 | Kanban with drag, swimlanes by owner, phase, or group | Built | Lanes never reassign work. |
 | 5.6 | Gantt with drag, baseline ghost bars, read-only fallback in the Plan tab | Built | Keyboard users use the List. |
 | 5.6 | Timeline (macro) | Built | On the Overview. |
 | 5.7 | Task drawer: status, planning, delay, baseline, effort, dependencies both ways, hours, comments, links, raise an issue | Built | |
-| 5.7 | Description, objective, process steps, collateral links, deliverable link, customer-visible comments | Not built | Template rows carry no card text yet. Comments are internal only. |
+| 5.7 | Description, objective, process steps, collateral links, deliverable link, customer-visible comments | Partly | Description, deliverable link, and collateral link are built, internal only. Objective and process steps need the methodology text. Comments are internal only. |
 | 5.7 | Status rules (Ready automatic, Blocked and Cancelled need a reason) | Built | |
 | 5.8 | Scheduling rules | Built | Working days only, exclusive end dates, tested. |
 | 5.9 | RAID with unique keys, scoring, linked tasks | Built | Keys are never reused, archived ones included. |
@@ -45,8 +45,8 @@
 | 5.16 | Integration, Content Design, Assisted Trial templates; publishing a set to the team | Not built | Seed data and a team library need the owner. |
 | 5.17 | Scope meter | Partly | No Change Request link. |
 | 5.18 | Claude advisor: Recover, Next steps, Adapt, Scope check, Customer update | Built | Suggest, validate, preview, apply on click. |
-| 5.19 | Team: people, workload (not capped), unassigned requests | Built | Does not filter to the manager's regions. |
-| 5.20 | Settings: connections and your role (Welcome), Roles for admin | Built | Platform settings (RAG thresholds, working hours, catalogues) are not built. |
+| 5.19 | Team: people, workload (not capped), unassigned requests | Built | Workload filters by project region. It does not default to the manager's own regions. |
+| 5.20 | Settings: connections and your role (Welcome), Roles for admin | Built | RAG thresholds are platform settings (admin). Working hours and catalogues are not. |
 | 5.21 | Notifications | Built | In-app counts only, as designed. |
 | 5.22 | Copy rules | Built | See the checks in 14.3. |
 | 5.25 | Signals from Gong and email, suggest only, with evidence | Built | Scan on click. Allowed changes are limited to RAID, next steps, owner, dates, and Done. |
@@ -88,3 +88,7 @@ The cut list in 10.4 was not needed. Nothing on it was cut. Reports made by Clau
 5. A second account: can another person read and write projects, time, and sets, and is `roles` and `templates` owner-write only?
 6. Listing of nested collections (comments, links, sets).
 7. Copy review by a native speaker, especially the words "canceled" and "cancelled". The status label is "Cancelled" and the sentences follow it.
+8. Refresh on a real project: does the single AC Request query return the same fields as at start, and does the Salesforce status and RAG update? The browser tests use a fake.
+9. Platform settings: sign in as the owner, save a threshold, then open the platform as a second account and check the new value applies. The `settings` path is owner-write.
+10. Opening a project as an owner or manager writes the refreshed summary. Check that a manager who is not the artifact owner can write to `projects`.
+

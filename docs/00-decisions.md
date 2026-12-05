@@ -57,3 +57,14 @@
 | D50 | Task sets are saved under the user's name (`personalSets/{userId}/sets`). Add-ons are ready-made sets. Publishing a set to a team library is not built. "Personal" means kept under your name. The database lets any signed-in viewer read it. | 5.16 |
 | D51 | Attachments are https links with a label, internal only. The artifact has no file store. | 5.7 |
 | D52 | Task and RAID keys are numbered after every key ever used, archived ones included, so an archived item is never overwritten. | 3.2 |
+| D53 | Plan changes read the stored tasks and project again just before writing, and the project document is re-read before the summary is saved. A stale page can no longer overwrite a newer status, owner, or module change. Two people editing the same task at the same moment can still overwrite each other (I-64, smaller now). | 8.3 |
+| D54 | Modules (RAID, RACI, Gantt, Next steps, Time tab) can be switched off per project by managers and admin. The data is kept and only the tab or block is hidden. RAG and the other flags are stored and still not switchable. | 5.1 |
+| D55 | A project can be archived by managers and admin, from its Overview, and restored from the Archived projects panel on Projects. It leaves every list. Nothing is deleted and Salesforce is not changed. | 2.2, 5.5 |
+| D56 | Top bar search finds projects by key, account, owner, or region. Tasks are found in each project's Plan tab. | 5.1 |
+| D57 | The project Overview shows the age of the Salesforce copy and a Refresh button. Refresh re-reads the AC Request (read only) and updates the Salesforce status, RAG, links, and regions. It never changes the plan, the platform status, or the owner. | 5.1, 3.8 |
+| D58 | The stored summary (RAG, gaps, progress) is recomputed when an owner, manager, or admin opens a project, and written only if it changed. Viewers do not write. | 3.4b |
+| D59 | Task cards have a description, a deliverable link, and a collateral link, all internal and never in the customer view. No methodology text was invented, so cards start empty. | 5.7 |
+| D60 | My tasks is a page (all open tasks for your team in projects you own). The project Time tab shows only the signed-in person's own hours on that project. | 5.1 |
+| D61 | Project details (region, wider region, Periscope organization ID, Jira link, Trumpet Pod link, templates planned) can be edited by the owner, managers, and admin. Tier, dates, and the plan cannot. Links must be https. | 5.4 |
+| D62 | Platform settings hold the RAG thresholds in `settings/platform`. Only the artifact owner writes them (database rule). A missing or broken document gives the defaults. | 5.20 |
+| D63 | The Team workload table can be filtered by project region. | 5.19 |

@@ -22,21 +22,17 @@ Everything in the MVP scope and every stretch item is built (see `14-coverage.md
 
 ## Gaps found in the coverage check (open)
 
+I-53, I-54, I-56, I-58, I-63, and I-65 were built on 2026-12-05 (D54 to D60). The rest are open or partly built.
+
 | # | Improvement | Section |
 |---|---|---|
-| I-53 | Top bar search across projects, tasks, and people. | 5.1 |
-| I-54 | Show the age of Salesforce data on a project, with a Refresh button that re-reads it. | 5.1, 3.8 |
-| I-55 | Edit a project's setup after creation (tier, use cases, rollout, modules), and create a project by hand for managers. | 5.4 |
-| I-56 | Archive a whole project, with Restore. | 2.2 |
-| I-57 | Platform settings for admin: RAG thresholds, working hours, catalogues. | 5.20 |
-| I-58 | Use the per-project module switches to hide tabs (P7). Today the flags are stored and not read. | 5.1 |
-| I-59 | Task card text from the template (description, objective, process steps, collateral links), a deliverable link, and customer-visible comments. | 5.7 |
-| I-60 | Change Request link in the scope meter when anything is over. | 5.17 |
-| I-61 | Integration, Content Design, and Assisted Trial templates (D27, D28), and a team library for shared task sets. The team library needs a database rule that lets managers write it. | 5.16 |
-| I-62 | Team view filtered to the manager's regions, and "Projects I follow" for internal viewers. | 5.2, 5.19 |
-| I-63 | Refresh the stored RAG on read, so an expired override or an overdue task shows without anyone editing the plan. | 3.4b |
-| I-64 | Safer concurrent edits: plan changes write whole task documents from the page's copy, so two people editing dependent tasks at the same moment can overwrite each other. Re-read and merge, or version each task. | 8.3 |
-| I-65 | A real "My tasks" page, and a Time tab per project. | 5.1 |
+| I-55 | Partly built (D61): region, links, Periscope organization ID, and templates planned can be edited. Still open: edit the tier, use cases, and rollout after creation (these change the plan), and create a project by hand for managers. | 5.4 |
+| I-57 | Partly built (D62): RAG thresholds. Still open: working hours and catalogues as platform settings. | 5.20 |
+| I-59 | Partly built (D59): description, deliverable link, collateral link. Still open: card text from the methodology (objective, process steps) once the source text exists, and customer-visible comments. | 5.7 |
+| I-60 | Change Request link in the scope meter when anything is over. It needs the URL of the Change Request form. | 5.17 |
+| I-61 | Integration, Content Design, and Assisted Trial templates (D27, D28), and a team library for shared task sets. The templates need the source rows. The team library needs a database rule that lets managers write it. | 5.16 |
+| I-62 | Partly built (D63): the Team workload table filters by project region. Still open: default to the manager's own regions, and "Projects I follow" for internal viewers. | 5.2, 5.19 |
+| I-64 | Smaller after D53. Two people editing the same task at the same moment can still overwrite each other. Version each task document. | 8.3 |
 | I-66 | Pick one spelling for "canceled" and "cancelled" across status labels and sentences, after a native review. | 5.22 |
 
 ## From design decisions

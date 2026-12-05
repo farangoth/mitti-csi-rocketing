@@ -21,7 +21,7 @@
 | 6 | Ask Claude | Recover a late project, then Apply one change. Then Scan now in Signals: accept the risk, leave the customer-visible date for its own click | Show Propose next steps, or read the prepared answer aloud |
 | 7 | Customer view | Switch it on: internal data disappears. Create Gmail draft. Copy MAP. Print | Show the customer view only |
 | 8 | Timesheet | Log hours by project, then By task | Mode A only |
-| 9 | Team | Workload not capped at 100%, unassigned AC Requests, time export for one person | Projects list filtered by region |
+| 9 | Team | Workload not capped at 100% and filtered by region, unassigned AC Requests, time export for one person | Projects list filtered by region |
 | 10 | Make it yours | Templates: edit a title, preview the plan, publish version 2. New projects use it | Show the preview only |
 | 11 | Close | Section 9 (59 pieces of feedback) and section 11 (Rocketlane gap) | None needed |
 
@@ -36,8 +36,10 @@
 - Only the artifact owner can publish a template, because the database rule for `templates` is owner-write. Other managers can edit and preview a draft.
 - Task sets, the people list, and time export logs live under `personalSets`, `directory`, and `timeExports`. The database lets any signed-in viewer read these paths, so "personal" means kept under your name, not hidden.
 - Attachments are https links. The artifact has no file store.
-- The Archived panel restores tasks, RAID, next steps, people, and RACI. Projects cannot be archived.
-- Not built: top bar search, data age and Refresh, edit setup, create a project by hand, platform settings, Integration, Content Design, and Assisted Trial templates.
+- The Archived panel restores tasks, RAID, next steps, people, and RACI. Archived projects are restored from the Projects page, by managers and admin.
+- Edit setup covers region, links, Periscope organization ID, and templates planned. It does not change the tier, dates, or plan.
+- Platform settings hold the RAG thresholds only. A project's stored RAG updates when its owner or a manager opens it.
+- Not built: create a project by hand, Integration, Content Design, and Assisted Trial templates, Projects I follow, and the Change Request link.
 
 ## Release blockers checked (8.8)
 
