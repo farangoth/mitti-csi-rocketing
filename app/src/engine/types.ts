@@ -101,6 +101,9 @@ export interface PlanTask {
   baselineEnd: ISODate;
   actualStart?: ISODate;
   actualEnd?: ISODate;
+  earliestStart?: ISODate; // a typed earliest start (5.8 rule 2)
+  reason?: string; // why the task is Blocked or Cancelled (5.7)
+  archived?: boolean;
 }
 
 export interface KeyDate { label: string; ucId?: string; target?: ISODate; forecast: ISODate; baseline: ISODate; actual?: ISODate; gap: number }
