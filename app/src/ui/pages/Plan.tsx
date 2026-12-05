@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { flatten, hoursOnTask, type Entries } from "../../domain/timesheet";
+import { Comments } from "../Comments";
 import { ImportTasks } from "../ImportTasks";
 import { raiseIssue } from "../../domain/raidActions";
 import { DndContext, KeyboardSensor, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
@@ -273,7 +274,8 @@ function Drawer({ d, task, editable, api, onClose }: { d: TabProps["d"]; task: P
       <h3>Then</h3>
       {succ.length === 0 ? <p className="muted">Nothing waits for this task.</p> : <ul>{succ.map((x) => <li key={x.key}>{asText(x.title)} <span className="muted">· {x.status}</span></li>)}</ul>}
       {editable && <p><button type="button" className="link" disabled={locked} onClick={() => { void api.archive(task.key); onClose(); }}>Archive this task</button></p>}
-      <p className="muted">Every change is saved in the project log. Comments and attachments arrive later.</p>
+      <Comments projectKey={d.project.key} taskKey={task.key} editable={editable} />
+      <p className="muted">Every change is saved in the project log. Attachments arrive later.</p>
     </aside>
   );
 }
