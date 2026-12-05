@@ -107,6 +107,13 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     const leakPrompt = await p.evaluate(() => window.__prompts.join("\n"));
     must(!/painPoints|"arr"/i.test(leakPrompt), `${name}: advisor prompt holds no Salesforce context`);
     await p.screenshot({ path: `${out}/advisor-${name}.png`, fullPage: true });
+    await p.getByRole("radio", { name: "Draft a customer update" }).check(); await p.getByRole("button", { name: "Ask Claude" }).click(); await p.waitForSelector("textarea[aria-label='Email text']", { timeout: 8000 });
+    const cu = await p.evaluate(() => window.__prompts[window.__prompts.length - 1]);
+    must(!/Waiting for site access|Paper checklists|Send the kickoff agenda|painPoints|"arr"|Internal sync|Access may slip/.test(cu), `${name}: customer update prompt holds only customer-visible data`);
+    await p.getByRole("radio", { name: "Check scope" }).check(); await p.getByRole("button", { name: "Ask Claude" }).click(); await p.waitForSelector("text=over the Standard allowance", { timeout: 8000 });
+    await p.getByRole("radio", { name: "Adapt the plan" }).check(); await p.getByRole("button", { name: "Ask Claude" }).click(); await p.waitForSelector("text=Describe the change first");
+    await p.getByLabel("What changed?").fill("The customer delays Build by two weeks."); await p.getByRole("button", { name: "Ask Claude" }).click(); await p.waitForSelector("text=Delay Build", { timeout: 8000 });
+    must(true, `${name}: adapt, scope, and customer update work`);
     await p.getByRole("button", { name: "Close" }).first().click();
     await p.evaluate(() => { location.hash = "#timesheet"; }); await p.waitForSelector("text=Hours by project");
     const pin = p.locator('input[aria-label^="AC-90001,"]').first(); await pin.fill("2"); await pin.press("Enter"); await p.waitForSelector("text=Saved.");

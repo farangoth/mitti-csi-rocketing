@@ -24,6 +24,12 @@ export async function applySuggestion(store: Store, p: ProjectDoc, tasks: PlanTa
     await addNextStep(store, p.key, { text: a.text, owner: a.owner, due: a.due, order: nextStepOrder, customerVisible: false }, crypto.randomUUID());
     await store.note(p.key, "update", { change: `${label}: ${s.preview}` }); return;
   }
+  if (a.kind === "raidUpdate") {
+    const path = `projects/${p.key}/raid/${a.key}`; const cur = await store.get(path);
+    if (!cur) throw new Error(`RAID item ${a.key} was not found. Reload the page and try again.`);
+    await store.put(path, { ...(cur.data as object), ...a.fields } as never);
+    await store.note(p.key, "update", { change: `${label}: ${s.preview}` }); return;
+  }
   const keys = (await listLive(store, `projects/${p.key}/raid`)).map((d) => String((d.data as { key?: unknown }).key ?? ""));
   const key = nextRaidKey(keys, a.type);
   await store.put(`projects/${p.key}/raid/${key}`, { key, type: a.type, title: a.title, owner: a.owner, due: a.due, status: "Open", internal: true, ...(a.probability ? { probability: a.probability } : {}), ...(a.impact ? { impact: a.impact } : {}), mitigation: "" });

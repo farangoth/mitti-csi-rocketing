@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { useSession } from "./session";
 import { listLive } from "../engine/store";
 import { loadProject } from "../domain/projects";
-import { ACTIONS, AdvisorError, buildPrompt, parseAnswer, type AdvisorAction, type AdvisorAnswer, type Suggestion } from "../domain/advisor";
+import { ACTIONS, AdvisorError, buildCustomerUpdatePrompt, buildPrompt, parseAnswer, parseCustomerUpdate, type CustomerUpdate, type AdvisorAction, type AdvisorAnswer, type Suggestion } from "../domain/advisor";
 import { applySuggestion } from "../domain/advisorApply";
-import { use, type SampleCap, type SampleError } from "../lib/claude";
+import { GMAIL, use, type SampleCap, type SampleError } from "../lib/claude";
+import { useCustomerView } from "./pages/Customer";
 import { Banner, Empty } from "./components";
 import { asText } from "../lib/untrusted";
 
@@ -31,23 +32,34 @@ export function Advisor({ d, reload, onClose }: { d: Loaded; reload: () => Promi
   const [err, setErr] = useState("");
   const [ans, setAns] = useState<AdvisorAnswer | null>(null);
   const [done, setDone] = useState<Record<string, string>>({}); // change id to "ok" or an error message
+  const [request, setRequest] = useState("");
+  const [mail, setMail] = useState<CustomerUpdate | null>(null);
+  const [note, setNote] = useState("");
+  const customer = useCustomerView(d);
   const ctl = useRef<AbortController | null>(null);
   useEffect(() => { let on = true; void use("sample").then((x) => on && setSample(() => x)); return () => { on = false; ctl.current?.abort(); }; }, []);
 
   async function ask() {
     if (!sample || !s.store) return;
     const c = new AbortController(); ctl.current = c;
-    setBusy(true); setErr(""); setAns(null); setDone({});
+    if (action === "adapt" && !request.trim()) { setErr("Describe the change first, for example: The customer delays Build by two weeks."); return; }
+    if (action === "customerUpdate" && !customer) { setErr("The customer view is still loading. Try again in a moment."); return; }
+    setBusy(true); setErr(""); setAns(null); setDone({}); setMail(null); setNote("");
     try {
       const p = d.project;
+      const tier = ACTIONS.find((a) => a.id === action)!.tier;
+      if (action === "customerUpdate") {
+        const raw = await sample.json(buildCustomerUpdatePrompt(customer, s.today, s.name || "the project owner"), { signal: c.signal, modelTier: tier, cache: false });
+        setMail(parseCustomerUpdate(raw)); return;
+      }
       const raid = (await listLive(s.store, `projects/${p.key}/raid`)).map((x) => x.data as { key: string; type: string; title: string; owner?: string; status: string; probability?: number; impact?: number });
+      const setup = { tier: p.tier, rollout: (p as unknown as { rollout?: string }).rollout, extras: (p as unknown as { extras?: string[] }).extras, scope: (p as unknown as { scope?: unknown }).scope, useCases: d.usecases.map((u) => ({ name: u.name, features: u.features })) };
       const prompt = buildPrompt(action, {
         project: { key: p.key, account: p.account, tier: p.tier, rag: p.summary.rag, goLiveTarget: p.summary.goLiveTarget, goLiveForecast: p.summary.goLiveForecast, goLiveGap: p.summary.goLiveGap, handoverForecast: p.summary.handoverForecast },
         tasks: d.tasks, raid, nextSteps: d.nextsteps.map((n) => ({ text: n.text, ...(n.owner ? { owner: n.owner } : {}), ...(n.due ? { due: n.due } : {}) })), today: s.today,
-      });
-      const tier = ACTIONS.find((a) => a.id === action)!.tier;
+      }, { request: request.trim().slice(0, 1000), setup });
       const raw = await sample.json(prompt, { signal: c.signal, modelTier: tier, cache: false });
-      setAns(parseAnswer(raw, d.tasks, { today: s.today, projectStart: p.startDate }));
+      setAns(parseAnswer(raw, d.tasks, { today: s.today, projectStart: p.startDate }, raid.map((r) => r.key)));
     } catch (e) {
       console.warn("Advisor failed", e);
       if (e instanceof AdvisorError) setErr(e.message);
@@ -85,6 +97,7 @@ export function Advisor({ d, reload, onClose }: { d: Loaded; reload: () => Promi
             {ACTIONS.map((a) => <label key={a.id} className="check"><input type="radio" name="advisor-action" checked={action === a.id} onChange={() => setAction(a.id)} disabled={busy} /> {a.label}</label>)}
           </fieldset>
           <p className="muted">{ACTIONS.find((a) => a.id === action)!.blurb}</p>
+          {action === "adapt" && <label>What changed?<textarea rows={3} maxLength={1000} value={request} onChange={(e) => setRequest(e.target.value)} disabled={busy} style={{ width: "100%" }} /></label>}
           <div className="actions">
             <button type="button" className="primary" onClick={() => void ask()} disabled={busy || !s.store}>{busy ? "Asking Claude" : "Ask Claude"}</button>
             {busy && <button type="button" onClick={() => ctl.current?.abort()}>Stop</button>}
@@ -93,13 +106,25 @@ export function Advisor({ d, reload, onClose }: { d: Loaded; reload: () => Promi
         </>
       )}
       {err && <Banner tone="err">{err}</Banner>}
+      {mail && (
+        <div aria-live="polite">
+          {mail.summary && <p>{asText(mail.summary)}</p>}
+          <p><strong>Subject:</strong> {asText(mail.subject)}</p>
+          <textarea readOnly aria-label="Email text" rows={12} value={mail.body} style={{ width: "100%" }} />
+          <div className="actions">
+            <button type="button" className="primary" disabled={!s.mcp} onClick={() => void s.mcp!.callTool(GMAIL, "create_draft", { subject: mail.subject, body: mail.body, includeSignature: true }).then(() => setNote("The draft is in your Gmail drafts. Add the recipients there. Nothing was sent.")).catch(() => setNote("Gmail did not create the draft. Copy the text instead."))}>Create Gmail draft</button>
+            <button type="button" onClick={() => void navigator.clipboard.writeText(mail.body).then(() => setNote("The text is copied.")).catch(() => setNote("The browser blocked the copy. Select the text and copy it yourself."))}>Copy text</button>
+          </div>
+          {note && <p role="status">{note}</p>}
+        </div>
+      )}
       {ans && (
         <div aria-live="polite">
           <p>{asText(ans.summary)}</p>
           {ans.assumptions.length > 0 && <><h3>Assumptions</h3><ul>{ans.assumptions.map((x, i) => <li key={i}>{asText(x)}</li>)}</ul></>}
           {ans.missing.length > 0 && <><h3>Missing information</h3><ul>{ans.missing.map((x, i) => <li key={i}>{asText(x)}</li>)}</ul></>}
           {ans.warnings.length > 0 && <Banner tone="warn">{ans.warnings.map(asText).join(" ")}</Banner>}
-          {ans.options.length === 0 && <Empty title="Claude had no changes to suggest.">Try the other action, or add more detail to the plan and RAID first.</Empty>}
+          {ans.options.length === 0 && (action === "scope" ? <p className="muted">Claude suggests no plan changes. Read the findings above.</p> : <Empty title="Claude had no changes to suggest.">Try another action, or add more detail to the plan and RAID first.</Empty>)}
           {ans.options.map((o, oi) => (
             <section key={oi} className="advisor-option">
               <h3>{asText(o.title)}</h3>

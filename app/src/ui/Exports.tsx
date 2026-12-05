@@ -2,6 +2,9 @@ import { useState } from "react";
 import { useSession } from "./session";
 import { useCustomerView } from "./pages/Customer";
 import { copyMap, emailSummary } from "../domain/exports";
+import { listLive } from "../engine/store";
+import { peopleCsv, raciCsv, raidCsv, tasksCsv } from "../domain/projectCsv";
+import { use } from "../lib/claude";
 import { GMAIL } from "../lib/claude";
 import { normalisePayload } from "../lib/payload";
 import { safeEmail, safeHttpsUrl } from "../lib/untrusted";
@@ -33,6 +36,16 @@ export function Exports({ d }: { d: TabProps["d"] }) {
     } catch (e) { setMsg({ tone: "err", text: `Gmail did not create the draft. ${e instanceof Error ? e.message : ""} Check that the Gmail connector is on, then try again. Or use Copy MAP and write the email yourself.`.replace("  ", " ") }); }
     finally { setBusy(false); }
   }
+  async function file(kind: "tasks" | "raid" | "raci" | "people") {
+    const dl = await use("downloads");
+    if (!dl || !s.store) { setMsg({ tone: "err", text: "Downloads are not available to this page, so the file could not be saved." }); return; }
+    try {
+      const k = d.project.key; const live = async (c: string) => (await listLive(s.store!, `projects/${k}/${c}`)).map((x) => ({ id: x.id, ...(x.data as object) }) as Record<string, unknown>);
+      const data = kind === "tasks" ? tasksCsv(d.tasks) : kind === "raid" ? raidCsv(await live("raid")) : kind === "raci" ? raciCsv(await live("raci"), d.people, d.project.ownerName) : peopleCsv(d.people as never);
+      await dl.save({ filename: `${k}-${kind}.csv`, data });
+      setMsg({ tone: "info", text: `Saved ${k}-${kind}.csv. It includes internal items, so keep it inside Mitti.` });
+    } catch (e) { setMsg({ tone: "err", text: `The file was not saved. ${e instanceof Error ? e.message : ""} Try again.`.replace("  ", " ") }); }
+  }
   async function copy() {
     if (!v) return;
     const text = copyMap(v); setMap(text);
@@ -51,6 +64,10 @@ export function Exports({ d }: { d: TabProps["d"] }) {
       <div className="actions">
         <button type="button" className="primary" onClick={() => void draft()} disabled={busy || !s.mcp}>{busy ? "Creating the draft" : "Create Gmail draft"}</button>
         <button type="button" onClick={() => void copy()}>Copy MAP</button>
+      </div>
+      <div className="actions" role="group" aria-label="CSV files for staff">
+        <span className="muted">CSV for staff, with internal items:</span>
+        {(["tasks", "raid", "raci", "people"] as const).map((k) => <button key={k} type="button" onClick={() => void file(k)}>{k === "raid" ? "RAID" : k === "raci" ? "RACI" : k[0]!.toUpperCase() + k.slice(1)} CSV</button>)}
       </div>
       {!s.mcp && <p className="muted">Gmail is not connected in this view, so the draft is unavailable.</p>}
       {msg && <Banner tone={msg.tone}>{msg.text}{msg.url && <> <a href={msg.url} target="_blank" rel="noopener noreferrer">Open the draft</a></>}</Banner>}
