@@ -84,3 +84,7 @@
 ## Pad plans to the tier window (parked by D42)
 
 Plans follow the effort data, so a Standard plan can finish many working days before the tier window. If the team wants plans that fill the window, add a buffer or stretch option to the generator. Not built in the MVP.
+
+## Reset the plan to today (parked by D43)
+
+For a project started late, a manager-only action that moves the plan start to today and re-baselines with a logged reason. Not built in the MVP.
