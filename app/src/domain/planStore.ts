@@ -6,8 +6,10 @@ import { summarise } from "./summary";
 import type { ProjectDoc } from "./projects";
 
 /** Saves a plan change: changed tasks first, then the project summary, then one log entry that keeps the old values for undo (7.6). */
-export async function commitChange(store: Store, p: ProjectDoc, a: Applied, label: string, today: ISODate): Promise<ProjectDoc> {
-  if (a.changed.length === 0) return p;
+export async function commitChange(store: Store, passed: ProjectDoc, a: Applied, label: string, today: ISODate): Promise<ProjectDoc> {
+  if (a.changed.length === 0) return passed;
+  // Read the project again, so a status, owner, or module change made a moment ago is not overwritten by the page's older copy.
+  const p = ((await store.get(`projects/${passed.key}`)) as ProjectDoc | null) ?? passed;
   await store.putMany(a.changed.map((t) => ({ path: `projects/${p.key}/tasks/${t.key}`, data: { ...t, projectKey: p.key } as unknown as Doc })));
   const { goLive, handover } = keyDatesFrom(a.tasks, p.summary);
   const summary = summarise({ tasks: a.tasks, goLive, handover, today, override: p.summary.ragOverride });

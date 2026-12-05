@@ -17,6 +17,7 @@ import { PHASE_NAMES } from "../../domain/summary";
 import { addTask, applyChange, PlanError, removeTask, taskDelay, type Applied, type PlanChange } from "../../domain/plan";
 import { commitChange, undoChange } from "../../domain/planStore";
 import { taskRag } from "../../domain/rag";
+import { loadProject } from "../../domain/projects";
 
 export const STATUSES: TaskStatus[] = ["Not started", "Ready", "In progress", "Blocked", "Done", "Cancelled"];
 const OWNERS = ["COM", "CSE", "CDA", "Customer", "AE", "CSM", "Partner"] as const;
@@ -36,12 +37,14 @@ export function usePlan({ d, reload }: Pick<TabProps, "d" | "reload">) {
   const [ask, setAsk] = useState<{ key: string; status: TaskStatus } | null>(null);
   const ctx = { today: s.today, projectStart: d.project.startDate, reserved: d.taskKeys };
 
-  async function run(label: string, make: () => Applied & { key?: string }, requested?: { key: string; status: TaskStatus }): Promise<boolean> {
+  async function run(label: string, make: (tasks: PlanTask[], ctx: { today: string; projectStart: string; reserved: string[] }) => Applied & { key?: string }, requested?: { key: string; status: TaskStatus }): Promise<boolean> {
     if (!s.store) { setMsg("The database is not available, so the change was not saved."); return false; }
     if (busy) return false;
     setBusy(true);
     try {
-      const a = make();
+      // Plan from the stored tasks, not the page's copy, so a change someone else saved a moment ago is built on, not overwritten.
+      const fresh = await loadProject(s.store, d.project.key);
+      const a = make(fresh?.tasks ?? d.tasks, { ...ctx, reserved: fresh?.taskKeys ?? d.taskKeys });
       if (a.changed.length === 0) { setMsg("Nothing changed."); return false; }
       await commitChange(s.store, d.project, a, label, s.today);
       setLast({ a, added: "key" in a && a.key ? a.key : null, label });
@@ -56,7 +59,7 @@ export function usePlan({ d, reload }: Pick<TabProps, "d" | "reload">) {
   }
   const change = (key: string, c: PlanChange, label?: string) => {
     const t = d.tasks.find((x) => x.key === key);
-    return run(label ?? `Updated ${t?.title ?? key}`, () => applyChange(d.tasks, key, c, ctx), c.status ? { key, status: c.status } : undefined);
+    return run(label ?? `Updated ${t?.title ?? key}`, (tasks, cx) => applyChange(tasks, key, c, cx), c.status ? { key, status: c.status } : undefined);
   };
   /** Blocked and cancelled need a reason, so ask first (5.7). */
   const setStatus = (key: string, status: TaskStatus) => {
@@ -65,13 +68,14 @@ export function usePlan({ d, reload }: Pick<TabProps, "d" | "reload">) {
     if (status === "Blocked" || status === "Cancelled") { setAsk({ key, status }); return Promise.resolve(); }
     return change(key, { status }, `${t.title} is now ${status.toLowerCase()}`);
   };
-  const add = (i: Parameters<typeof addTask>[2]) => run(`Added ${i.title.trim()}`, () => addTask(d.tasks, d.project.key, i, ctx));
+  const add = (i: Parameters<typeof addTask>[2]) => run(`Added ${i.title.trim()}`, (tasks, cx) => addTask(tasks, d.project.key, i, cx));
   async function archive(key: string) {
     const t = d.tasks.find((x) => x.key === key);
     if (!t || !s.store || busy) return;
     setBusy(true);
     try {
-      const a = removeTask(d.tasks, key, ctx);
+      const fresh = await loadProject(s.store, d.project.key);
+      const a = removeTask(fresh?.tasks ?? d.tasks, key, ctx);
       await commitChange(s.store, d.project, a, `Archived ${t.title}`, s.today);
       await s.store.archive(`projects/${d.project.key}/tasks/${key}`);
       setLast({ a, added: null, label: `Archived ${t.title}`, archived: t });
