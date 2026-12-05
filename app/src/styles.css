@@ -87,3 +87,4 @@ button[aria-pressed="true"] { outline: 2px solid var(--focus); }
 .customer-banner { background: var(--brand-spark); color: var(--on-spark); font-weight: 600; padding: 8px 12px; border-radius: 6px; margin-bottom: 12px; }
 .ptabrow { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
 table.plan td:first-child { min-width: 300px; } table.plan input.cell.text { text-overflow: ellipsis; }
+.check-row { display: flex; gap: 16px; flex-wrap: wrap; } input.hours { width: 4.5rem; text-align: right; }

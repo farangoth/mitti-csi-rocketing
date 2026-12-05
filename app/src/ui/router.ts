@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
  *   #home  #projects  #welcome  #start-{salesforceId}  #project-{AC-17470}  #checks  #engine  #gantt
  */
 export type Route =
-  | { name: "home" } | { name: "projects" } | { name: "welcome" } | { name: "checks" } | { name: "engine" } | { name: "gantt" }
+  | { name: "home" } | { name: "projects" } | { name: "welcome" } | { name: "checks" } | { name: "engine" } | { name: "gantt" } | { name: "timesheet" }
   | { name: "start"; sfId: string } | { name: "project"; key: string; tab: ProjectTab };
 export type ProjectTab = "overview" | "plan" | "gantt" | "raid" | "raci" | "people";
 export const PROJECT_TABS: [ProjectTab, string][] = [["overview", "Overview"], ["plan", "Plan"], ["gantt", "Gantt"], ["raid", "RAID"], ["raci", "RACI"], ["people", "People"]];
@@ -16,7 +16,7 @@ export function parseHash(hash: string): Route {
   if (m) return { name: "start", sfId: m[1]! };
   m = /^(project|plan|gantt|raid|raci|people)-(AC-\d+)$/i.exec(h);
   if (m) return { name: "project", key: m[2]!.toUpperCase(), tab: m[1]!.toLowerCase() === "project" ? "overview" : (m[1]!.toLowerCase() as ProjectTab) };
-  if (h === "projects" || h === "welcome" || h === "checks" || h === "engine" || h === "gantt") return { name: h };
+  if (h === "projects" || h === "welcome" || h === "checks" || h === "engine" || h === "gantt" || h === "timesheet") return { name: h };
   return { name: "home" };
 }
 export const hrefFor = (r: Route): string =>

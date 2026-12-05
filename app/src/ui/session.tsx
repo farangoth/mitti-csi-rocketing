@@ -12,7 +12,7 @@ export interface Session {
   store: Store | null; mcp: McpCap | null;
   sf: SfUser | null; sfError: string; dbError: string;
   detected: Detected; role: EffectiveRole; isAdmin: boolean; tz: string; today: ISODate;
-  firstVisitDone: boolean; savedFilters: unknown[];
+  firstVisitDone: boolean; savedFilters: unknown[]; profileMode: string;
   version: number; loadedAt: number;
   refresh(): void;
   saveProfile(patch: Doc): Promise<void>;
@@ -26,7 +26,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const tz = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/London", []);
   const [s, setS] = useState<Omit<Session, "refresh" | "saveProfile">>({
     loading: true, userId: null, name: "", email: "", store: null, mcp: null, sf: null, sfError: "", dbError: "", detected: detectRole(null),
-    role: effectiveRole({ detected: detectRole(null) }), isAdmin: false, tz, today: todayIn(tz), firstVisitDone: true, savedFilters: [], version: 0, loadedAt: Date.now(),
+    role: effectiveRole({ detected: detectRole(null) }), isAdmin: false, tz, today: todayIn(tz), firstVisitDone: true, savedFilters: [], profileMode: "", version: 0, loadedAt: Date.now(),
   });
   const [tick, setTick] = useState(0);
 
@@ -54,7 +54,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const profileRole = profile && ROLES.includes(profile.role as Role) ? (profile.role as Role) : null;
       const userTz = typeof profile?.timezone === "string" ? profile.timezone : tz;
       if (!live) return;
-      setS((p) => ({ ...p, loading: false, userId, name: name || sf?.name || "", email, store, mcp, sf, sfError, dbError, detected, role: effectiveRole({ detected, profileRole, adminRole }), isAdmin, tz: userTz, today: todayIn(userTz), firstVisitDone: profile?.firstVisitDone === true, savedFilters: Array.isArray(profile?.savedFilters) ? (profile.savedFilters as unknown[]) : [], loadedAt: Date.now() }));
+      setS((p) => ({ ...p, loading: false, userId, name: name || sf?.name || "", email, store, mcp, sf, sfError, dbError, detected, role: effectiveRole({ detected, profileRole, adminRole }), isAdmin, tz: userTz, today: todayIn(userTz), firstVisitDone: profile?.firstVisitDone === true, profileMode: typeof profile?.timesheetMode === "string" ? profile.timesheetMode : "", savedFilters: Array.isArray(profile?.savedFilters) ? (profile.savedFilters as unknown[]) : [], loadedAt: Date.now() }));
     })();
     return () => { live = false; };
   }, [tick]);

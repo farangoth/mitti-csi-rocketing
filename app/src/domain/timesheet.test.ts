@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { addDays, copyWeek, parseHours, projectHours, weekDays, weekStart, weekTotal, dayTotal } from "./timesheet";
+
+describe("timesheet (5.15)", () => {
+  it("finds the Monday of any day", () => {
+    expect(weekStart("2026-12-05")).toBe("2026-11-30"); // Saturday
+    expect(weekStart("2026-12-07")).toBe("2026-12-07"); // Monday
+    expect(weekStart("2026-12-13")).toBe("2026-12-07"); // Sunday
+    expect(weekDays("2026-12-07")).toEqual(["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"]);
+    expect(addDays("2026-12-28", 7)).toBe("2027-01-04");
+  });
+  it("accepts steps of 0.25 and explains anything else", () => {
+    expect(parseHours("1.5")).toEqual({ ok: true, hours: 1.5 });
+    expect(parseHours("0,75")).toEqual({ ok: true, hours: 0.75 });
+    expect(parseHours("")).toEqual({ ok: true, hours: 0 });
+    for (const bad of ["abc", "-1", "1.1", "25"]) expect(parseHours(bad).ok).toBe(false);
+  });
+  it("does not cap totals above capacity", () => {
+    const e = { "p:AC-1": { "2026-12-07": 10, "2026-12-08": 10 }, "n:Admin": { "2026-12-07": 30 } };
+    expect(weekTotal(e, weekDays("2026-12-07"))).toBe(50);
+    expect(dayTotal(e, "2026-12-07")).toBe(40);
+  });
+  it("copies last week without overwriting this week", () => {
+    const out = copyWeek({ "p:AC-1": { "2026-12-07": 2, "2026-12-08": 3 } }, { "p:AC-1": { "2026-12-14": 5 } });
+    expect(out["p:AC-1"]).toEqual({ "2026-12-14": 5, "2026-12-15": 3 });
+  });
+  it("adds task hours to the project row", () => {
+    const e = { "p:AC-1": { "2026-12-07": 1 }, "t:AC-1-T003": { "2026-12-07": 2 }, "t:AC-10-T001": { "2026-12-07": 9 } };
+    expect(projectHours(e, "AC-1", "2026-12-07")).toEqual({ own: 1, byTask: 2 });
+  });
+});

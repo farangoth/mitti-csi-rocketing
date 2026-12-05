@@ -63,6 +63,14 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
       must(gmsg.length > 0, `${name}: gantt drag answered (${gmsg.slice(0, 70)})`);
       await p.screenshot({ path: `${out}/gantt-${name}.png`, fullPage: true });
     }
+    await p.evaluate(() => { location.hash = "#timesheet"; }); await p.waitForSelector("text=Hours by project");
+    const pin = p.locator('input[aria-label^="AC-90001,"]').first(); await pin.fill("2"); await pin.press("Enter"); await p.waitForSelector("text=Saved.");
+    const adm = p.locator('input[aria-label^="Admin,"]').first(); await adm.fill("1.1"); await adm.press("Enter");
+    must(await p.getByText("steps of 0.25").first().isVisible(), `${name}: timesheet explains 0.25 steps`);
+    await p.locator('input[aria-label^="Admin,"]').first().fill("0.5"); await p.locator('input[aria-label^="Admin,"]').first().press("Enter"); await p.waitForTimeout(400);
+    must(await p.getByText("2.5 of 40 hours").isVisible(), `${name}: timesheet total is 2.5 of 40`);
+    await p.getByRole("button", { name: "By task", exact: true }).click(); await p.waitForSelector("text=Hours by task");
+    await p.screenshot({ path: `${out}/timesheet-${name}.png`, fullPage: true });
     await p.evaluate(() => { location.hash = "#raid-AC-90001"; }); await p.waitForSelector("text=Add an item");
     await p.getByLabel("Title", { exact: true }).fill("Site access may slip");
     await p.getByRole("button", { name: "Add item" }).click(); await p.waitForSelector("text=R-01", { timeout: 8000 }).catch(async (e) => { console.log("RAID page:", (await p.locator("main").innerText()).slice(0, 900)); throw e; });
