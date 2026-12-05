@@ -22,5 +22,18 @@
   window.__saved = [];
   const downloads = { save: async (f) => { window.__saved.push(f); } };
   window.__docs = docs;
-  window.claude = { use: async (n) => ({ db, user, mcp, downloads })[n] ?? null };
+  // sample: invented answer built from the first open task in the prompt. It also returns one bad change, to prove the checks drop it.
+  const sample = async () => { throw { code: "upstream_error" }; };
+  sample.json = async (prompt) => {
+    window.__prompts.push(prompt);
+    const key = /"key":"(AC-[0-9]+-T[0-9]+)"/.exec(prompt)?.[1];
+    return { summary: "Two options \u2014 one is quicker.", assumptions: ["The customer confirms access."], missing: [], warnings: [],
+      options: [{ title: "Shorten a task", tradeoff: "Less review time.", changes: [
+        { op: "update_task", key, fields: { duration: 1 }, reason: "It can be shorter." },
+        { op: "update_task", key: "AC-0-T999", fields: { duration: 1 } },
+        { op: "add_next_step", fields: { title: "Ask for site access", owner: "Alex", due: "2027-01-12" }, reason: "Unblocks Build." },
+        { op: "add_raid", fields: { type: "Risk", title: "Access may slip", probability: 3, impact: 3 }, reason: "Seen in the plan." }] }] };
+  };
+  window.__prompts = [];
+  window.claude = { use: async (n) => ({ db, user, mcp, downloads, sample: window.__noSample ? null : sample })[n] ?? null };
 })();

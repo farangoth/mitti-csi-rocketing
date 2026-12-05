@@ -63,6 +63,19 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
       must(gmsg.length > 0, `${name}: gantt drag answered (${gmsg.slice(0, 70)})`);
       await p.screenshot({ path: `${out}/gantt-${name}.png`, fullPage: true });
     }
+    // advisor: suggest only, nothing changes before Apply
+    await p.evaluate(() => { location.hash = "#project-AC-90001"; }); await p.getByRole("button", { name: "Claude advisor" }).click();
+    await p.getByRole("button", { name: "Ask Claude" }).click(); await p.waitForSelector("text=Shorten a task", { timeout: 10000 });
+    must(await p.getByText("Two options, one is quicker.").isVisible(), `${name}: advisor shows the answer with no em dash`);
+    must((await p.locator(".advisor-changes li").count()) === 3, `${name}: advisor keeps 3 valid changes`);
+    must(await p.getByText(/not usable/).isVisible(), `${name}: advisor lists the dropped change`);
+    must(!(await p.getByText("Ask for site access").count() && (await p.locator("body").innerText()).includes("Applied.")), `${name}: nothing applied before a click`);
+    await p.getByRole("button", { name: "Apply all" }).click(); await p.waitForFunction(() => document.querySelectorAll(".advisor-changes [role=status]").length === 3, null, { timeout: 8000 });
+    must(true, `${name}: apply all applied 3 changes`);
+    const leakPrompt = await p.evaluate(() => window.__prompts.join("\n"));
+    must(!/painPoints|"arr"/i.test(leakPrompt), `${name}: advisor prompt holds no Salesforce context`);
+    await p.screenshot({ path: `${out}/advisor-${name}.png`, fullPage: true });
+    await p.getByRole("button", { name: "Close" }).first().click();
     await p.evaluate(() => { location.hash = "#timesheet"; }); await p.waitForSelector("text=Hours by project");
     const pin = p.locator('input[aria-label^="AC-90001,"]').first(); await pin.fill("2"); await pin.press("Enter"); await p.waitForSelector("text=Saved.");
     const adm = p.locator('input[aria-label^="Admin,"]').first(); await adm.fill("1.1"); await adm.press("Enter");

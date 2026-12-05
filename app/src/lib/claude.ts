@@ -24,7 +24,14 @@ export interface McpCap {
   listTools?(server?: string): Promise<unknown>; // UNVERIFIED shape
 }
 export interface DownloadsCap { save(file: { filename: string; data: string }): Promise<unknown> } // data type UNVERIFIED
-interface Caps { db: Db; user: UserCap; mcp: McpCap; downloads: DownloadsCap }
+export interface SampleOpts { signal?: AbortSignal; modelTier?: "quick" | "default" | "complex"; cache?: boolean }
+export interface SampleError { code: string; message?: string; text?: string }
+/** `sample` asks Claude on the viewer's own account (runtime contract 0.2.103). It rejects with a SampleError. */
+export interface SampleCap {
+  (input: string, o?: SampleOpts): Promise<{ text: string; truncated: boolean }>;
+  json<T = unknown>(input: string, o?: SampleOpts): Promise<T>;
+}
+interface Caps { db: Db; user: UserCap; mcp: McpCap; downloads: DownloadsCap; sample: SampleCap }
 
 declare global {
   interface Window { claude?: { use<K extends keyof Caps>(name: K): Promise<Caps[K] | null> } }

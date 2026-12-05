@@ -15,6 +15,7 @@ import { RaidPage } from "./Raid";
 import { RaciPage } from "./Raci";
 import { PeoplePage } from "./People";
 import { CustomerPage } from "./Customer";
+import { Advisor } from "../Advisor";
 import { setCustomerMode, useCustomerMode } from "../customerMode";
 import { Banner, Empty, GapText, Loading, RagPill, SafeLink, Badge, days, fmtDate, fmtShort, pct } from "../components";
 
@@ -47,6 +48,7 @@ function ProjectPage({ d, reload, tab }: { d: Loaded; reload: () => Promise<void
   useEffect(() => () => setCustomerMode(null), [p.key]); // leaving the project turns the mode off (5.13)
   const editable = can(s.role.role, "editPlan", { own: p.ownerId === s.sf?.id, admin: s.isAdmin });
   const tabs = customer ? PROJECT_TABS.filter(([t]) => t !== "people" && t !== "gantt") : PROJECT_TABS;
+  const [advisor, setAdvisor] = useState(false);
   const visibleTab: ProjectTab = customer && (tab === "people" || tab === "gantt") ? "overview" : tab;
   return (
     <>
@@ -56,8 +58,10 @@ function ProjectPage({ d, reload, tab }: { d: Loaded; reload: () => Promise<void
       {!customer && <p className="muted">{asText(p.key)} · {asText(p.type)} · {asText(p.tier)} · Owner {asText(p.ownerName)} · {asText(p.regionL2) || "No region"}</p>}
       <div className="ptabrow">
         <nav className="ptabs" aria-label="Project">{tabs.map(([t, label]) => <a key={t} href={hrefFor({ name: "project", key: p.key, tab: t })} aria-current={visibleTab === t ? "page" : undefined}>{label}</a>)}</nav>
+        {!customer && editable && <button type="button" onClick={() => setAdvisor((v) => !v)} aria-expanded={advisor}>Claude advisor</button>}
         <label className="check"><input type="checkbox" checked={customer} onChange={(e) => setCustomerMode(e.target.checked ? p.key : null)} /> Customer view</label>
       </div>
+      {advisor && !customer && editable && <Advisor d={d} reload={reload} onClose={() => setAdvisor(false)} />}
       {customer ? <CustomerPage d={d} tab={visibleTab} /> : (
         <>
           {!editable && <Banner tone="info">You can view this project. Only its owner, managers, and admins can change it.</Banner>}
