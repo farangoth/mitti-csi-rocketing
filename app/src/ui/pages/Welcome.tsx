@@ -4,6 +4,7 @@ import { ROLES, type Role } from "../../domain/roles";
 import { Badge, Banner } from "../components";
 import { asText } from "../../lib/untrusted";
 import { go } from "../router";
+import { Roles } from "../Roles";
 
 /** First visit (2.5b). The role is a guess from the Salesforce title, so the person can correct it. */
 export function Welcome() {
@@ -34,6 +35,7 @@ export function Welcome() {
           : <div className="form"><label>Your role<select value={role} onChange={(e) => setRole(e.target.value as Role)}>{ROLES.map((r) => <option key={r}>{r}</option>)}</select></label><div className="actions"><button type="button" onClick={() => void finish(role)}>Save my role</button></div></div>}
         {msg && <Banner tone="err">{msg}</Banner>}
       </section>
+      <Roles />
     </>
   );
 }

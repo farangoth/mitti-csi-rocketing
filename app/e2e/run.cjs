@@ -114,6 +114,11 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     must(await p.getByText(/Time is not available in reports yet/).isVisible(), `${name}: a bad definition is rejected with the reason`);
     await p.evaluate(() => { window.__reportDef = undefined; });
     await p.screenshot({ path: `${out}/reports-${name}.png`, fullPage: true });
+    // roles: the admin confirms a role for a person who has opened the platform
+    await p.evaluate(() => { location.hash = "#welcome"; }); await p.waitForSelector("text=Roles (admin)", { timeout: 8000 });
+    await p.getByLabel("Role of Test Owner").selectOption("Manager"); await p.getByRole("row", { name: /Test Owner/ }).getByRole("button", { name: "Save" }).click();
+    await p.waitForSelector("text=/Saved Test Owner as Manager/", { timeout: 8000 });
+    must(await p.evaluate(() => true), `${name}: the admin can save a role`);
     // templates: edit, check, preview, publish a new version
     await p.evaluate(() => { location.hash = "#templates"; }); await p.waitForSelector("text=Preview with a sample setup", { timeout: 8000 });
     await p.getByRole("button", { name: "Preview plan" }).click(); await p.waitForSelector("text=This setup makes", { timeout: 8000 });
@@ -258,7 +263,7 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     await q.goto("http://localhost:4173/"); await q.waitForSelector("text=Start a project");
     must(await q.getByText(/Connectors are not available to this page/).first().isVisible(), "no mcp: Home says connectors are unavailable"); must(qe.length === 0, "no mcp: no page error"); }
   // 8.8 item 7: every control has a name, on each main screen.
-  { const { q } = await fresh(); for (const h of ["#project-AC-90001", "#plan-AC-90001", "#raid-AC-90001", "#raci-AC-90001", "#people-AC-90001", "#timesheet", "#team", "#reports", "#templates", "#projects", "#home"]) {
+  { const { q } = await fresh(); for (const h of ["#project-AC-90001", "#plan-AC-90001", "#raid-AC-90001", "#raci-AC-90001", "#people-AC-90001", "#timesheet", "#team", "#reports", "#templates", "#welcome", "#projects", "#home"]) {
       await q.evaluate((x) => { location.hash = x; }, h); await q.waitForTimeout(700);
       const bad = await q.evaluate(() => [...document.querySelectorAll("button, a[href], input, select, textarea")].filter((el) => { const t = (el.getAttribute("aria-label") || el.textContent || "").trim(); const id = el.id && document.querySelector(`label[for="${el.id}"]`); const wrapped = el.closest("label"); const lab = el.getAttribute("aria-labelledby"); return !t && !id && !wrapped && !lab && el.type !== "hidden"; }).map((el) => el.outerHTML.slice(0, 80)));
       must(bad.length === 0, `accessible names on ${h}` + (bad.length ? ` missing: ${bad.slice(0, 2).join(" | ")}` : "")); } }

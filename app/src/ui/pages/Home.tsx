@@ -70,18 +70,19 @@ function MyTasks({ keys }: { keys: string[] }) {
       setNote(`${t.title} is now ${status.toLowerCase()}.`); setN((x) => x + 1); data.reload();
     } catch (e) { setNote(e instanceof PlanError ? e.message : `The change was not saved. ${e instanceof Error ? e.message : String(e)} Try again.`); }
   }
+  const myTeam = s.role.role === "CSE" || s.role.role === "CDA" ? s.role.role : "COM";
   useEffect(() => {
     let live = true;
     (async () => {
       if (!s.store || keys.length === 0) { setTasks([]); return; }
       try {
         const all = await Promise.all(keys.map(async (k) => (await listLive(s.store!, `projects/${k}/tasks`)).map((x) => ({ ...(x.data as unknown as PlanTask), projectKey: k }))));
-        if (live) setTasks(all.flat().filter((t) => !t.internal || true).filter((t) => t.owner === "COM" && t.status !== "Done" && t.status !== "Cancelled" && t.kind !== "milestone").sort((a, b) => a.end.localeCompare(b.end)).slice(0, 8));
+        if (live) setTasks(all.flat().filter((t) => t.owner === myTeam && t.status !== "Done" && t.status !== "Cancelled" && t.kind !== "milestone").sort((a, b) => a.end.localeCompare(b.end)).slice(0, 8));
       } catch (e) { if (live) { setTasks([]); setErr(`Tasks could not be read. ${e instanceof Error ? e.message : String(e)}`); } }
     })();
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s.store, joined, n]);
+  }, [s.store, joined, n, myTeam]);
   return (
     <section className="card" aria-labelledby="h-tasks">
       <h2 id="h-tasks">My tasks</h2>
