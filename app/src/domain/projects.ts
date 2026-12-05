@@ -88,8 +88,8 @@ export async function loadProject(store: Store, key: string) {
   };
 }
 
-export async function addNextStep(store: Store, key: string, s: { text: string; owner: string; due: string; order: number }, id: string): Promise<void> {
+export async function addNextStep(store: Store, key: string, s: { text: string; owner: string; due: string; order: number; customerVisible?: boolean }, id: string): Promise<void> {
   const text = s.text.trim();
   if (!text) throw new Error("Write the next step before you add it.");
-  await store.put(`projects/${key}/nextsteps/${id}`, { text, owner: s.owner.trim(), due: s.due, order: s.order, customerVisible: false });
+  await store.put(`projects/${key}/nextsteps/${id}`, { text, owner: s.owner.trim(), due: s.due, order: s.order, customerVisible: s.customerVisible === true });
 }

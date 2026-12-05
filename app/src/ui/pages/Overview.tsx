@@ -8,12 +8,19 @@ import { can } from "../../domain/roles";
 import { workdaysBetween } from "../../engine/workdays";
 import type { PlanTask } from "../../engine/types";
 import { asText } from "../../lib/untrusted";
+import { PROJECT_TABS, hrefFor, type ProjectTab } from "../router";
+import { PlanPage } from "./Plan";
+import { RaidPage } from "./Raid";
+import { RaciPage } from "./Raci";
+import { PeoplePage } from "./People";
+import { CustomerPage } from "./Customer";
+import { setCustomerMode, useCustomerMode } from "../customerMode";
 import { Banner, Empty, GapText, Loading, RagPill, SafeLink, Badge, days, fmtDate, fmtShort, pct } from "../components";
 
 type Loaded = NonNullable<Awaited<ReturnType<typeof loadProject>>>;
 
 /** Project Overview, 5.5. Shows internal data, so this page is for staff only. The customer view is a separate page (2.6). */
-export function Overview({ projectKey }: { projectKey: string }) {
+export function Overview({ projectKey, tab }: { projectKey: string; tab: ProjectTab }) {
   const s = useSession();
   const [data, setData] = useState<Loaded | null | undefined>(undefined);
   const [error, setError] = useState("");
@@ -26,7 +33,42 @@ export function Overview({ projectKey }: { projectKey: string }) {
 
   if (data === undefined) return <Loading what={`${projectKey}`} />;
   if (!data) return <><h1>{projectKey}</h1>{error ? <Banner tone="err">{error}</Banner> : <Empty title="This project was not found.">Start it from an AC Request on Home. Projects you start appear in Projects.</Empty>}<p><a href="#home">Back to Home</a></p></>;
-  return <View d={data} reload={reload} />;
+  return <ProjectPage d={data} reload={reload} tab={tab} />;
+}
+
+export interface TabProps { d: Loaded; reload: () => Promise<void>; editable: boolean }
+
+function ProjectPage({ d, reload, tab }: { d: Loaded; reload: () => Promise<void>; tab: ProjectTab }) {
+  const s = useSession();
+  const p = d.project;
+  const mode = useCustomerMode();
+  const customer = mode === p.key;
+  useEffect(() => () => setCustomerMode(null), [p.key]); // leaving the project turns the mode off (5.13)
+  const editable = can(s.role.role, "editPlan", { own: p.ownerId === s.sf?.id, admin: s.isAdmin });
+  const tabs = customer ? PROJECT_TABS.filter(([t]) => t !== "people") : PROJECT_TABS;
+  const visibleTab: ProjectTab = customer && tab === "people" ? "overview" : tab;
+  return (
+    <>
+      {customer && <div className="customer-banner" role="status">Customer view is on. Internal information is hidden.</div>}
+      {!customer && <p className="muted"><a href="#projects">Projects</a> / {asText(p.key)}</p>}
+      <h1>{asText(p.account)}</h1>
+      {!customer && <p className="muted">{asText(p.key)} · {asText(p.type)} · {asText(p.tier)} · Owner {asText(p.ownerName)} · {asText(p.regionL2) || "No region"}</p>}
+      <div className="ptabrow">
+        <nav className="ptabs" aria-label="Project">{tabs.map(([t, label]) => <a key={t} href={hrefFor({ name: "project", key: p.key, tab: t })} aria-current={visibleTab === t ? "page" : undefined}>{label}</a>)}</nav>
+        <label className="check"><input type="checkbox" checked={customer} onChange={(e) => setCustomerMode(e.target.checked ? p.key : null)} /> Customer view</label>
+      </div>
+      {customer ? <CustomerPage d={d} tab={visibleTab} /> : (
+        <>
+          {!editable && <Banner tone="info">You can view this project. Only its owner, managers, and admins can change it.</Banner>}
+          {tab === "overview" && <View d={d} reload={reload} />}
+          {tab === "plan" && <PlanPage d={d} reload={reload} editable={editable} />}
+          {tab === "raid" && <RaidPage d={d} reload={reload} editable={editable} />}
+          {tab === "raci" && <RaciPage d={d} reload={reload} editable={editable} />}
+          {tab === "people" && <PeoplePage d={d} reload={reload} editable={editable} />}
+        </>
+      )}
+    </>
+  );
 }
 
 function View({ d, reload }: { d: Loaded; reload: () => Promise<void> }) {
@@ -43,12 +85,18 @@ function View({ d, reload }: { d: Loaded; reload: () => Promise<void> }) {
   const byKey = useMemo(() => new Map(tasks.map((t) => [t.key, t])), [tasks]);
   const atRisk = useMemo(() => tasks.map((t) => ({ t, r: taskRag(t, byKey, s.today) })).filter((x) => x.r.rag !== "Green").sort((a, b) => (a.r.rag === b.r.rag ? a.t.end.localeCompare(b.t.end) : a.r.rag === "Red" ? -1 : 1)), [tasks, byKey, s.today]);
 
-  const [text, setText] = useState(""); const [owner, setOwner] = useState(""); const [due, setDue] = useState(""); const [msg, setMsg] = useState("");
+  const [text, setText] = useState(""); const [owner, setOwner] = useState(""); const [due, setDue] = useState(""); const [share, setShare] = useState(false); const [msg, setMsg] = useState("");
   const steps = d.nextsteps.slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   async function add() {
     if (!s.store) return;
-    try { await addNextStep(s.store, p.key, { text, owner, due, order: steps.length }, crypto.randomUUID()); setText(""); setOwner(""); setDue(""); setMsg("Next step added."); await reload(); }
+    try { await addNextStep(s.store, p.key, { text, owner, due, order: steps.length, customerVisible: share }, crypto.randomUUID()); setText(""); setOwner(""); setDue(""); setShare(false); setMsg("Next step added."); await reload(); }
     catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
+  }
+  async function toggleShare(id: string, v: boolean) {
+    if (!s.store) return;
+    const n = d.nextsteps.find((x) => x.id === id); if (!n) return;
+    const { id: _id, ...rest } = n;
+    try { await s.store.put(`projects/${p.key}/nextsteps/${id}`, { ...rest, customerVisible: v }); await reload(); } catch (e) { setMsg(`The change was not saved. ${e instanceof Error ? e.message : String(e)}`); }
   }
   async function archive(id: string) {
     if (!s.store) return;
@@ -67,11 +115,6 @@ function View({ d, reload }: { d: Loaded; reload: () => Promise<void> }) {
   const meter = p.scope;
   return (
     <>
-      <p className="muted"><a href="#projects">Projects</a> / {asText(p.key)}</p>
-      <h1>{asText(p.account)}</h1>
-      <p className="muted">{asText(p.key)} · {asText(p.type)} · {asText(p.tier)} · Owner {asText(p.ownerName)} · {asText(p.regionL2) || "No region"}</p>
-      {!editable && <Banner tone="info">You can view this project. Only its owner, managers, and admins can change it.</Banner>}
-
       <section className="tiles" aria-label="Key dates">
         <div className="card tile"><h2>Go-live</h2><p className="big">{fmtDate(sum.goLiveForecast)}</p><p>Forecast. Target {fmtDate(sum.goLiveTarget)}.</p><p><GapText gap={sum.goLiveGap} target={sum.goLiveTarget} /></p></div>
         <div className="card tile"><h2>Handover</h2><p className="big">{fmtDate(sum.handoverForecast)}</p><p>Forecast. Target {fmtDate(sum.handoverTarget)}.</p><p><GapText gap={sum.handoverGap} target={sum.handoverTarget} /></p></div>
@@ -85,12 +128,12 @@ function View({ d, reload }: { d: Loaded; reload: () => Promise<void> }) {
       <section className="card" aria-labelledby="h-next">
         <h2 id="h-next">Next steps</h2>
         {steps.length === 0 ? <Empty title="No next steps yet.">Add the agreed next steps from the last call below. They are listed here in order.</Empty>
-          : <ol>{steps.map((n) => <li key={n.id}>{asText(n.text)}{n.owner ? ` · ${asText(n.owner)}` : ""}{n.due ? ` · due ${fmtDate(n.due)}` : ""} {editable && <button type="button" className="link" onClick={() => archive(n.id)} aria-label={`Archive next step: ${asText(n.text)}`}>Archive</button>}</li>)}</ol>}
+          : <ol>{steps.map((n) => <li key={n.id}>{asText(n.text)}{n.owner ? ` · ${asText(n.owner)}` : ""}{n.due ? ` · due ${fmtDate(n.due)}` : ""} <span className="badge idle">{n.customerVisible === true ? "Shown to customer" : "Internal"}</span> {editable && <button type="button" className="link" onClick={() => void toggleShare(n.id, n.customerVisible !== true)}>{n.customerVisible === true ? "Hide from customer" : "Show to customer"}</button>} {editable && <button type="button" className="link" onClick={() => archive(n.id)} aria-label={`Archive next step: ${asText(n.text)}`}>Archive</button>}</li>)}</ol>}
         {editable && <div className="form">
           <label>Next step<input value={text} onChange={(e) => setText(e.target.value)} maxLength={300} /></label>
           <label>Owner<input value={owner} onChange={(e) => setOwner(e.target.value)} maxLength={80} /></label>
           <label>Due<input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></label>
-          <div className="actions"><button type="button" onClick={add}>Add next step</button></div>
+          <label className="check"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} /> Show in customer view</label><div className="actions"><button type="button" onClick={add}>Add next step</button></div>
         </div>}
         {msg && <p role="status">{msg} {undo && <button type="button" className="link" onClick={restore}>Undo</button>}</p>}
       </section>

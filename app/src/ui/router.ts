@@ -6,19 +6,21 @@ import { useEffect, useState } from "react";
  */
 export type Route =
   | { name: "home" } | { name: "projects" } | { name: "welcome" } | { name: "checks" } | { name: "engine" } | { name: "gantt" }
-  | { name: "start"; sfId: string } | { name: "project"; key: string };
+  | { name: "start"; sfId: string } | { name: "project"; key: string; tab: ProjectTab };
+export type ProjectTab = "overview" | "plan" | "raid" | "raci" | "people";
+export const PROJECT_TABS: [ProjectTab, string][] = [["overview", "Overview"], ["plan", "Plan"], ["raid", "RAID"], ["raci", "RACI"], ["people", "People"]];
 
 export function parseHash(hash: string): Route {
   const h = hash.replace(/^#/, "");
   let m = /^start-([A-Za-z0-9]{15,18})$/.exec(h);
   if (m) return { name: "start", sfId: m[1]! };
-  m = /^project-(AC-\d+)$/i.exec(h);
-  if (m) return { name: "project", key: m[1]!.toUpperCase() };
+  m = /^(project|plan|raid|raci|people)-(AC-\d+)$/i.exec(h);
+  if (m) return { name: "project", key: m[2]!.toUpperCase(), tab: m[1]!.toLowerCase() === "project" ? "overview" : (m[1]!.toLowerCase() as ProjectTab) };
   if (h === "projects" || h === "welcome" || h === "checks" || h === "engine" || h === "gantt") return { name: h };
   return { name: "home" };
 }
 export const hrefFor = (r: Route): string =>
-  r.name === "start" ? `#start-${r.sfId}` : r.name === "project" ? `#project-${r.key}` : `#${r.name}`;
+  r.name === "start" ? `#start-${r.sfId}` : r.name === "project" ? `#${r.tab === "overview" ? "project" : r.tab}-${r.key}` : `#${r.name}`;
 export const go = (r: Route) => { window.location.hash = hrefFor(r); };
 
 export function useRoute(): Route {

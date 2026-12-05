@@ -6,6 +6,9 @@ import { asText } from "../../lib/untrusted";
 import { listLive } from "../../engine/store";
 import type { PlanTask } from "../../engine/types";
 import { isOverdue } from "../../domain/rag";
+import { loadProject } from "../../domain/projects";
+import { applyChange, PlanError } from "../../domain/plan";
+import { commitChange } from "../../domain/planStore";
 
 const RANK: Record<string, number> = { "Off track": 0, "At risk": 1, "On track": 2 };
 const RAG_OF: Record<string, string> = { "On track": "Green", "At risk": "Amber", "Off track": "Red" };
@@ -51,10 +54,22 @@ export function Home() {
 
 /** Read only for now: changing a task status arrives with the Plan tab (Tuesday). */
 function MyTasks({ keys }: { keys: string[] }) {
-  const s = useSession();
+  const s = useSession(); const data = useData();
   const [tasks, setTasks] = useState<(PlanTask & { projectKey: string })[] | null>(null);
   const [err, setErr] = useState("");
   const joined = keys.join(",");
+  const [note, setNote] = useState(""); const [n, setN] = useState(0);
+  /** A quick status change from Home: it loads the project, applies the same rules as the Plan, and saves (5.2). */
+  async function mark(t: PlanTask & { projectKey: string }, status: "In progress" | "Done") {
+    if (!s.store) return;
+    try {
+      const full = await loadProject(s.store, t.projectKey);
+      if (!full) { setNote("That project was not found."); return; }
+      const a = applyChange(full.tasks, t.key, { status }, { today: s.today, projectStart: full.project.startDate });
+      await commitChange(s.store, full.project, a, `${t.title} is now ${status.toLowerCase()}`, s.today);
+      setNote(`${t.title} is now ${status.toLowerCase()}.`); setN((x) => x + 1); data.reload();
+    } catch (e) { setNote(e instanceof PlanError ? e.message : `The change was not saved. ${e instanceof Error ? e.message : String(e)} Try again.`); }
+  }
   useEffect(() => {
     let live = true;
     (async () => {
@@ -66,13 +81,14 @@ function MyTasks({ keys }: { keys: string[] }) {
     })();
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s.store, joined]);
+  }, [s.store, joined, n]);
   return (
     <section className="card" aria-labelledby="h-tasks">
       <h2 id="h-tasks">My tasks</h2>
       {err && <Banner>{err}</Banner>}
+      {note && <p role="status">{note}</p>}
       {tasks === null ? <Loading what="your tasks" /> : tasks.length === 0 ? <Empty title="No open tasks.">Your next Mitti tasks from your open projects appear here, soonest first.</Empty>
-        : <><ul>{tasks.map((t) => <li key={t.key}><a href={`#project-${t.projectKey}`}>{asText(t.projectKey)}</a> {asText(t.title)} <span className="muted">· due {fmtShort(t.end)}</span> {isOverdue(t, s.today) && <Badge tone="err">Overdue</Badge>}</li>)}</ul><p className="muted">Showing your next {tasks.length}. You will be able to change a status here once the Plan tab is built.</p></>}
+        : <><ul>{tasks.map((t) => <li key={t.key}><a href={`#project-${t.projectKey}`}>{asText(t.projectKey)}</a> {asText(t.title)} <span className="muted">· due {fmtShort(t.end)}</span> {isOverdue(t, s.today) && <Badge tone="err">Overdue</Badge>} {t.status !== "In progress" && <button type="button" className="link" onClick={() => void mark(t, "In progress")}>Start</button>} <button type="button" className="link" onClick={() => void mark(t, "Done")}>Mark done</button></li>)}</ul><p className="muted">Showing your next {tasks.length}. Use the Plan tab for blocked or cancelled tasks, which need a reason.</p></>}
     </section>
   );
 }

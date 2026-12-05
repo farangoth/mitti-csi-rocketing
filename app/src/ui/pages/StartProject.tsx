@@ -88,7 +88,7 @@ function Form({ draft, contacts, contactError }: { draft: Draft; contacts: Conta
         user: { id: s.userId, name: s.name }, today: s.today, now: new Date().toISOString(), regionL2: draft.regionL2.value ?? "", regionL1: draft.regionL1.value ?? "", templatesPlanned: TIER_ALLOWANCE[setup.tier].templates,
       }, (d, t) => setProgress([d, t]));
       data.reload();
-      go({ name: "project", key: draft.key });
+      go({ name: "project", key: draft.key, tab: "overview" });
     } catch (e) { setProgress(null); setErr(`The project was not created. ${e instanceof Error ? e.message : String(e)} Nothing is shown in the Projects list until every part is saved, so it is safe to try again.`); }
   }
 

@@ -1,5 +1,6 @@
 /* Role tokens from docs 7.4, 7.11 (Shift UI wins), 7.12. Components use these, never raw hex. */
 :root {
+  --on-spark: #1c1714; /* text on the Spark banner, the same in light and dark */
   --bg: #ffffff;
   --surface: #f9f8f8;
   --surface-2: #e9e7e7;

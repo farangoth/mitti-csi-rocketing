@@ -25,6 +25,58 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     await p.getByRole("button", { name: "Add next step" }).click({ timeout: 5000 }).catch(async (e) => { console.log(await p.getByRole("button").allInnerTexts(), await p.locator("label").allInnerTexts()); console.log(String(e.message).slice(0, 800)); throw e; });
     await p.waitForSelector("text=Send the kickoff agenda");
     await p.screenshot({ path: `${out}/overview-${name}.png`, fullPage: true });
+    // ---- Tuesday: plan, board, RAID, RACI, People, customer view ----
+    await p.evaluate(() => { location.hash = "#plan-AC-90001"; });
+    await p.waitForSelector("table.plan");
+    const row = p.locator("table.plan tbody tr").filter({ has: p.locator("select[aria-label^='Status of']") }).first();
+    const key = (await row.locator("select[aria-label^='Status of']").getAttribute("aria-label")).replace("Status of ", "");
+    const endBefore = await p.locator(`input[aria-label="End of ${key}"]`).inputValue();
+    await p.locator(`input[aria-label="Working days of ${key}"]`).fill("9"); await p.locator(`input[aria-label="Working days of ${key}"]`).press("Enter");
+    await p.waitForSelector("text=later task");
+    must((await p.locator(`input[aria-label="End of ${key}"]`).inputValue()) !== endBefore, `${name}: longer duration moves the end date`);
+    await p.getByRole("button", { name: "Undo" }).first().click(); await p.waitForSelector("text=Undone");
+    must((await p.locator(`input[aria-label="End of ${key}"]`).inputValue()) === endBefore, `${name}: undo restores the date`);
+    await p.locator(`select[aria-label="Status of ${key}"]`).selectOption("Blocked");
+    must(await p.getByText("Why is this task blocked?").isVisible(), `${name}: blocked asks for a reason`);
+    must(await p.getByRole("button", { name: "Save reason" }).isDisabled(), `${name}: reason is required`);
+    await p.getByLabel("Reason", { exact: true }).fill("Waiting for site access"); await p.getByRole("button", { name: "Save reason" }).click();
+    await p.waitForSelector("text=Reason: Waiting for site access");
+    await p.getByRole("button", { name: "Board", exact: true }).click(); await p.waitForSelector("[data-column='Blocked']");
+    must((await p.locator("[data-column='Blocked'] .kcard").count()) === 1, `${name}: blocked task is on the board`);
+    if (name !== "phone") {
+      const card = p.locator("[data-column='Not started'] .khandle").first(); const target = p.locator("[data-column='In progress']");
+      const cb = await card.boundingBox(), tb = await target.boundingBox();
+      await p.mouse.move(cb.x + 10, cb.y + 10); await p.mouse.down(); await p.mouse.move(tb.x + 40, tb.y + 60, { steps: 12 }); await p.mouse.up();
+      await p.waitForTimeout(600);
+      must((await p.locator("[data-column='In progress'] .kcard").count()) >= 1 || (await p.locator("[data-column='Ready'] .kcard").count()) >= 1, `${name}: drag changes status`);
+    }
+    await p.getByRole("button", { name: "List", exact: true }).click();
+    await p.getByLabel("Title", { exact: true }).fill("Send the training invite"); await p.getByRole("button", { name: "Add task" }).click();
+    await p.waitForSelector("text=Send the training invite");
+    await p.evaluate(() => { location.hash = "#raid-AC-90001"; }); await p.waitForSelector("text=Add an item");
+    await p.getByLabel("Title", { exact: true }).fill("Site access may slip");
+    await p.getByRole("button", { name: "Add item" }).click(); await p.waitForSelector("text=R-01", { timeout: 8000 }).catch(async (e) => { console.log("RAID page:", (await p.locator("main").innerText()).slice(0, 900)); throw e; });
+    await p.getByRole("button", { name: "Add item" }).waitFor();
+    await p.getByLabel("Title", { exact: true }).fill("Public risk"); await p.getByLabel("Internal only").uncheck(); await p.getByRole("button", { name: "Add item" }).click(); await p.waitForSelector("text=R-02");
+    await p.evaluate(() => { location.hash = "#raci-AC-90001"; }); await p.getByRole("button", { name: "Create RACI from the plan" }).click(); await p.waitForSelector("text=No accountable person");
+    await p.evaluate(() => { location.hash = "#people-AC-90001"; }); await p.waitForSelector("text=Add a person");
+    await p.getByLabel("Name").fill("Pat Example"); await p.getByRole("button", { name: "Add person" }).click(); await p.waitForSelector("text=Pat Example");
+    // customer view: nothing internal on screen, navigation off
+    await p.evaluate(() => { location.hash = "#project-AC-90001"; }); await p.getByLabel("Next step", { exact: true }).fill("Share the agenda");
+    await p.getByLabel("Show in customer view").check(); await p.getByRole("button", { name: "Add next step" }).click(); await p.waitForSelector("text=Shown to customer");
+    await p.getByLabel("Customer view", { exact: true }).check(); await p.waitForSelector("text=Customer view is on");
+    for (const tab of ["Overview", "Plan", "RAID", "RACI"]) {
+      await p.locator(".ptabs").getByRole("link", { name: tab, exact: true }).click(); await p.waitForTimeout(500);
+      const text = await p.locator("body").innerText();
+      for (const bad of ["Internal context", "Paper checklists", "Waiting for site access", "Site access may slip", "Credits", "ARR", "Mitigation", "Effort", "Pat Example@", "Internal sync"]) must(!text.includes(bad), `${name}: customer ${tab} hides "${bad}"`);
+      must((await p.locator("nav[aria-label='Main']").count()) === 0 && (await p.locator("nav[aria-label='Main, phone']").count()) === 0, `${name}: navigation is off in customer view (${tab})`);
+    }
+    await p.locator(".ptabs").getByRole("link", { name: "RAID", exact: true }).click(); await p.getByText("Public risk").waitFor({ timeout: 8000 }).catch(() => {}); must(await p.getByText("Public risk").isVisible() && !(await p.getByText("Site access may slip").count()), `${name}: only the shared RAID item shows`);
+    await p.locator(".ptabs").getByRole("link", { name: "Overview", exact: true }).click(); await p.getByText("Share the agenda").waitFor({ timeout: 8000 }).catch(() => {}); must(await p.getByText("Share the agenda").isVisible(), `${name}: shared next step shows`);
+    await p.screenshot({ path: `${out}/customer-${name}.png`, fullPage: true });
+    await p.getByLabel("Customer view", { exact: true }).uncheck(); await p.waitForSelector("nav[aria-label='Main'], nav[aria-label='Main, phone']", { state: "attached" });
+    await p.evaluate(() => { location.hash = "#plan-AC-90001"; }); await p.waitForSelector("table.plan"); await p.screenshot({ path: `${out}/plan-${name}.png`, fullPage: true });
+    await p.getByRole("button", { name: "Board", exact: true }).click(); await p.waitForSelector(".board"); await p.screenshot({ path: `${out}/board-${name}.png`, fullPage: true }); await p.getByRole("button", { name: "List", exact: true }).click();
     await p.evaluate(() => { location.hash = "#projects"; }); await p.waitForSelector("text=Gap is working days");
     must(await p.getByRole("link", { name: "AC-90001" }).isVisible(), `${name}: project in the list`);
     if (name === "light") {

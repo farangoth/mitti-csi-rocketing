@@ -72,3 +72,18 @@ input:not([type]), input[type="text"] { width: 100%; font: 400 14px/20px var(--f
 .tl-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--negative-fg); }
 progress { width: 100%; max-width: 360px; }
 .actions { align-self: end; }
+.ptabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 12px 0; border-bottom: 1px solid var(--border); }
+.ptabs a { padding: 8px 12px; text-decoration: none; color: var(--text); font-weight: 600; border-bottom: 3px solid transparent; }
+.ptabs a[aria-current="page"] { border-bottom-color: var(--primary); color: var(--link); }
+table.plan td, table.plan th { padding: 4px 6px; } table.plan input.cell { min-width: 0; width: 100%; font: 400 14px/20px var(--font-sans); padding: 4px 6px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--text); }
+table.plan input.cell:hover, table.plan input.cell:focus { border-color: var(--border); background: var(--surface); } table.plan input.number { width: 5rem; } table.plan select { width: auto; max-width: 9rem; }
+tr.phase-row th { background: var(--surface-2); } tr.group-row td { font-weight: 600; color: var(--text-muted); padding-top: 10px; }
+button[aria-pressed="true"] { outline: 2px solid var(--focus); }
+.board { display: grid; grid-template-columns: repeat(5, minmax(210px, 1fr)); gap: 12px; overflow-x: auto; align-items: start; }
+.kcol { background: var(--surface-2); border-radius: 8px; padding: 8px; min-height: 160px; } .kcol.over { outline: 2px dashed var(--primary); } .kcol h2 { font-size: 14px; } .kcol ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.kcard { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 8px; display: grid; gap: 4px; } .kcard.dragging { box-shadow: 0 4px 12px rgba(0,0,0,.25); }
+.khandle { font-weight: 600; cursor: grab; touch-action: none; } .kcard select { width: 100%; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100%); background: var(--surface); border-left: 1px solid var(--border); padding: 16px; overflow-y: auto; z-index: 8; box-shadow: -4px 0 16px rgba(0,0,0,.2); }
+.customer-banner { background: var(--brand-spark); color: var(--on-spark); font-weight: 600; padding: 8px 12px; border-radius: 6px; margin-bottom: 12px; }
+.ptabrow { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+table.plan td:first-child { min-width: 300px; } table.plan input.cell.text { text-overflow: ellipsis; }
