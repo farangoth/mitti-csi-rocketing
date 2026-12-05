@@ -194,6 +194,8 @@ The page declares `db`, `user` (with profile and email), `sample`, `downloads`, 
 | Glean | `search`, `meeting_lookup`, `read_document` |
 | Google Drive | `search_files` |
 | Slack | `slack_search_channels` |
+
+**Declared on 9 Dec 2026 (verified against the live connectors):** `Gmail` (`create_draft`, `search_threads`, `get_thread`), `Glean` (`search`), `Periscope` (`get_seat_usage`), `Google Calendar` (`list_events`), and `sample`. The other tools in this table are declared when the feature that uses them is built (Drive, Slack, Atlassian MCP, the other Periscope tools).
 | Atlassian MCP | `searchConfluence`, `getConfluenceContent`, `getJiraIssue` |
 
 ## 4.7 Load and limits
