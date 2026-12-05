@@ -137,6 +137,11 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     await p.evaluate(() => { location.hash = "#project-AC-90001"; }); await p.getByLabel("Next step", { exact: true }).fill("Share the agenda");
     await p.getByLabel("Show in customer view").check(); await p.getByRole("button", { name: "Add next step" }).click(); await p.waitForSelector("text=Shown to customer");
     await p.getByLabel("Customer view", { exact: true }).check(); await p.waitForSelector("text=Customer view is on");
+    must(await p.getByRole("button", { name: "Print or save as PDF" }).isVisible(), `${name}: customer Overview offers print`);
+    await p.emulateMedia({ media: "print" });
+    must(!(await p.locator(".customer-banner").isVisible()) && !(await p.locator(".side").isVisible()) && (await p.locator(".top-logo").isVisible()), `${name}: print hides navigation and shows the logo`);
+    must(!(await p.locator("body").innerText()).includes("Waiting for site access"), `${name}: printed page holds no internal data`);
+    await p.emulateMedia({ media: "screen" });
     for (const tab of ["Overview", "Plan", "RAID", "RACI"]) {
       await p.locator(".ptabs").getByRole("link", { name: tab, exact: true }).click(); await p.waitForTimeout(500);
       const text = await p.locator("body").innerText();

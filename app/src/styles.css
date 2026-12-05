@@ -95,3 +95,12 @@ table.plan td:first-child { min-width: 300px; } table.plan input.cell.text { tex
 .advisor-changes li { border: 1px solid var(--border); border-radius: 8px; padding: 8px; display: grid; gap: 4px; justify-items: start; }
 .tablewrap { overflow-x: auto; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Print: the customer Overview only, with the Mitti logo on top (5.14). */
+@media print {
+  .side, .bottom, .no-print, .customer-banner, .ptabrow, .skip, .top .who { display: none !important; }
+  .shell { display: block; } .top { display: block; border: 0; } .top-logo { display: block !important; } .top-logo .logo svg { width: 140px; }
+  body { background: #fff; color: #000; } .card, .tile { break-inside: avoid; box-shadow: none; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 700; }
+  .logo-dark { display: none !important; } .logo-light { display: inline !important; }
+}

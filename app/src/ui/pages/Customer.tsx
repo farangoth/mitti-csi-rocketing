@@ -38,6 +38,7 @@ export function CustomerPage({ d, tab }: { d: TabProps["d"]; tab: ProjectTab }) 
 function CustomerOverview({ v }: { v: CustomerView }) {
   return (
     <>
+      <p className="no-print"><button type="button" onClick={() => window.print()}>Print or save as PDF</button> <span className="muted">Opens your browser's print dialog. Choose "Save as PDF" to keep a copy.</span></p>
       <section className="tiles" aria-label="Key dates">
         <div className="card tile"><h2>Go-live</h2><p className="big">{fmtDate(v.goLive.forecast)}</p><p>Forecast. Target {fmtDate(v.goLive.target)}.</p><p><GapText gap={v.goLive.gap} target={v.goLive.target} /></p></div>
         <div className="card tile"><h2>Handover</h2><p className="big">{fmtDate(v.handover.forecast)}</p><p>Forecast. Target {fmtDate(v.handover.target)}.</p><p><GapText gap={v.handover.gap} target={v.handover.target} /></p></div>
