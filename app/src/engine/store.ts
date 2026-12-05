@@ -6,7 +6,7 @@ import type { Template, TemplateRow } from "./types";
 /**
  * Data layer, 3.8 and 8.3.
  *  - The port has NO delete method. Nothing in the app can remove data (rule 1, 2.2). Archive and restore only.
- *  - Every operation runs one at a time (runtime rule: one write at a time per document).
+ *  - Writes to the same document run one at a time (runtime rule). Different documents can be written together.
  *  - Changes under projects/{key}/ are written to that project's activity log (2.9) with the values before.
  *  - Who may write is checked by the app's role layer (Monday), not here.
  */
@@ -17,7 +17,7 @@ export interface DbPort {
   list(collectionPath: string): Promise<{ id: string; data: Doc }[]>;
 }
 
-export interface LogEntry extends Doc { at: string; by: string; action: "create" | "update" | "archive" | "restore"; path: string; before: Doc | null }
+export interface LogEntry extends Doc { at: string; by: string; action: "create" | "update" | "archive" | "restore"; path: string; before: Doc | null; detail?: Doc }
 
 const clean = (v: Doc): Doc => JSON.parse(JSON.stringify(v)) as Doc; // drops undefined, which documents cannot hold
 
@@ -26,40 +26,61 @@ export function projectOf(path: string): string | null {
   return m ? m[1]! : null;
 }
 
+export interface PutOptions { log?: boolean }
+
 export function createStore(port: DbPort, by: string, now: () => string = () => new Date().toISOString()) {
-  let chain: Promise<unknown> = Promise.resolve();
+  // One write at a time per document (runtime rule). Different documents can be written in parallel.
+  const chains = new Map<string, Promise<unknown>>();
   let counter = 0;
-  const queued = <T>(fn: () => Promise<T>): Promise<T> => {
-    const run = chain.then(fn, fn);
-    chain = run.catch(() => undefined);
+  const queued = <T>(path: string, fn: () => Promise<T>): Promise<T> => {
+    const prev = chains.get(path) ?? Promise.resolve();
+    const run = prev.then(fn, fn);
+    const tail = run.catch(() => undefined);
+    chains.set(path, tail);
+    void tail.then(() => { if (chains.get(path) === tail) chains.delete(path); });
     return run;
+  };
+  const writeLog = async (project: string, entry: LogEntry) => {
+    const id = `${Date.parse(entry.at).toString(36)}-${(counter++).toString(36)}`;
+    await port.set(`projects/${project}/log/${id}`, clean(entry));
   };
   const logIt = async (action: LogEntry["action"], path: string, before: Doc | null) => {
     const project = projectOf(path);
     if (!project || path.includes("/log/")) return;
-    const at = now();
-    const id = `${Date.parse(at).toString(36)}-${(counter++).toString(36)}`;
-    const entry: LogEntry = { at, by, action, path, before };
-    await port.set(`projects/${project}/log/${id}`, clean(entry));
+    await writeLog(project, { at: now(), by, action, path, before });
   };
   return {
-    get: (path: string) => queued(() => port.get(path)),
-    list: (collectionPath: string) => queued(() => port.list(collectionPath)),
+    get: (path: string) => port.get(path),
+    list: (collectionPath: string) => port.list(collectionPath),
     /** Create or replace a document. Returns what was there before (null if new). */
-    put: (path: string, data: Doc) => queued(async () => {
+    put: (path: string, data: Doc, opts: PutOptions = {}) => queued(path, async () => {
       const before = await port.get(path);
       await port.set(path, clean(data));
-      await logIt(before ? "update" : "create", path, before);
+      if (opts.log !== false) await logIt(before ? "update" : "create", path, before);
       return before;
     }),
+    /** Many documents at once, without a log entry each. Pair with note(). Progress is reported after each write. */
+    putMany: async (entries: { path: string; data: Doc }[], onProgress?: (done: number, total: number) => void, concurrency = 6) => {
+      let next = 0, done = 0;
+      const worker = async () => {
+        while (next < entries.length) {
+          const e = entries[next++]!;
+          await queued(e.path, () => port.set(e.path, clean(e.data)));
+          onProgress?.(++done, entries.length);
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(concurrency, entries.length) }, worker));
+    },
+    /** One activity log entry for an event that touched many documents, such as creating a project (2.9). */
+    note: (project: string, action: LogEntry["action"], detail: Doc) => writeLog(project, { at: now(), by, action, path: `projects/${project}`, before: null, detail }),
     /** Archive instead of delete, with the old values in the log so it can be undone (2.2). */
-    archive: (path: string) => queued(async () => {
+    archive: (path: string) => queued(path, async () => {
       const before = await port.get(path);
       if (!before) throw new Error(`There is nothing at ${path} to archive. Check the name and try again.`);
       await port.set(path, clean({ ...before, archived: true, archivedAt: now(), archivedBy: by }));
       await logIt("archive", path, before);
     }),
-    restore: (path: string) => queued(async () => {
+    restore: (path: string) => queued(path, async () => {
       const before = await port.get(path);
       if (!before) throw new Error(`There is nothing at ${path} to restore. Check the name and try again.`);
       const { archivedAt: _a, archivedBy: _b, ...rest } = before;

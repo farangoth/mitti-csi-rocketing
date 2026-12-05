@@ -46,15 +46,34 @@ describe("data layer (3.8)", () => {
   it("says what to do when archiving something that is not there", async () => {
     await expect(createStore(memoryPort(), "u1").archive("projects/AC-1/raid/none")).rejects.toThrow(/nothing at/);
   });
-  it("runs operations one at a time", async () => {
-    const inner = memoryPort(); let running = 0; let max = 0;
+  it("runs writes to the same document one at a time, and different documents together", async () => {
+    const inner = memoryPort(); const running = new Map<string, number>(); let maxSame = 0; let maxAll = 0; let all = 0;
     const slow: DbPort = {
       get: inner.get, list: inner.list,
-      set: async (p, v) => { running++; max = Math.max(max, running); await new Promise((r) => setTimeout(r, 5)); await inner.set(p, v); running--; },
+      set: async (p, v) => {
+        all++; maxAll = Math.max(maxAll, all); running.set(p, (running.get(p) ?? 0) + 1); maxSame = Math.max(maxSame, running.get(p)!);
+        await new Promise((r) => setTimeout(r, 5)); await inner.set(p, v); running.set(p, running.get(p)! - 1); all--;
+      },
     };
     const store = createStore(slow, "u1", clock());
-    await Promise.all([1, 2, 3, 4].map((n) => store.put(`projects/AC-1/tasks/T${n}`, { n })));
-    expect(max).toBe(1);
+    await Promise.all([1, 2, 3, 4].map((n) => store.put("templates/same", { n }, { log: false })));
+    expect(maxSame).toBe(1);
+    await store.putMany([1, 2, 3, 4, 5, 6].map((n) => ({ path: `templates/t${n}`, data: { n } })));
+    expect(maxAll).toBeGreaterThan(1);
+    expect(maxSame).toBe(1);
+  });
+  it("writes many documents with progress and without a log entry each, then one note", async () => {
+    const port = memoryPort(); const store = createStore(port, "u1", clock()); const seen: number[] = [];
+    await store.putMany([1, 2, 3].map((n) => ({ path: `projects/AC-1/tasks/T${n}`, data: { n } })), (d) => seen.push(d));
+    expect(seen).toEqual([1, 2, 3]);
+    expect(logs(port, "AC-1")).toHaveLength(0);
+    await store.note("AC-1", "create", { from: "AC request" });
+    expect(logs(port, "AC-1")).toEqual([expect.objectContaining({ action: "create", detail: { from: "AC request" }, by: "u1" })]);
+  });
+  it("skips the log when asked", async () => {
+    const port = memoryPort(); const store = createStore(port, "u1", clock());
+    await store.put("projects/AC-1/tasks/T1", { a: 1 }, { log: false });
+    expect(logs(port, "AC-1")).toHaveLength(0);
   });
   it("keeps going after a failed operation", async () => {
     const store = createStore(memoryPort(), "u1", clock());
