@@ -41,6 +41,10 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     must(await p.getByRole("button", { name: "Save reason" }).isDisabled(), `${name}: reason is required`);
     await p.getByLabel("Reason", { exact: true }).fill("Waiting for site access"); await p.getByRole("button", { name: "Save reason" }).click();
     await p.waitForSelector("text=Reason: Waiting for site access");
+    await row.getByRole("button", { name: /^Open / }).click(); await p.getByRole("button", { name: "Raise an issue" }).click(); await p.waitForSelector("text=was added to RAID");
+    await p.getByRole("button", { name: "Raise an issue" }).click(); await p.waitForSelector("text=already covers this task");
+    must(true, `${name}: raising an issue from a blocked task works once`);
+    await p.getByRole("button", { name: "Close", exact: true }).click();
     await p.getByRole("button", { name: "Board", exact: true }).click(); await p.waitForSelector("[data-column='Blocked']");
     must((await p.locator("[data-column='Blocked'] .kcard").count()) === 1, `${name}: blocked task is on the board`);
     if (name !== "phone") {

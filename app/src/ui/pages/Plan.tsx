@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { raiseIssue } from "../../domain/raidActions";
 import { DndContext, KeyboardSensor, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { useSession } from "../session";
 import { useData } from "../projectsData";
@@ -232,11 +233,17 @@ function AddTask({ d, api }: { d: TabProps["d"]; api: PlanApi }) {
 function Drawer({ d, task, editable, api, onClose }: { d: TabProps["d"]; task: PlanTask | undefined; editable: boolean; api: PlanApi; onClose: () => void }) {
   const s = useSession();
   const [pick, setPick] = useState("");
+  const [issueMsg, setIssueMsg] = useState("");
   if (!task) return null;
   const byKey = new Map(d.tasks.map((t) => [t.key, t]));
   const r = taskRag(task, byKey, s.today);
   const succ = d.tasks.filter((t) => t.predecessors.includes(task.key));
   const locked = !editable || api.busy;
+  async function raise() {
+    if (!s.store || !task) return;
+    try { const r = await raiseIssue(s.store, d.project.key, task); setIssueMsg(r.created ? `Issue ${r.key} was added to RAID. It is internal only.` : `Issue ${r.key} already covers this task.`); }
+    catch (e) { setIssueMsg(`The issue was not saved. ${e instanceof Error ? e.message : ""} Try again.`.replace("  ", " ")); }
+  }
   return (
     <aside className="drawer" role="dialog" aria-modal="false" aria-label={`Task ${task.key}`} onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
       <p><button type="button" className="link" onClick={onClose} autoFocus>Close</button></p>
@@ -253,6 +260,7 @@ function Drawer({ d, task, editable, api, onClose }: { d: TabProps["d"]; task: P
         <dt>Actual</dt><dd>{task.actualStart ? `Started ${fmtShort(task.actualStart)}` : "Not started"}{task.actualEnd ? `, done ${fmtShort(task.actualEnd)}` : ""}</dd>
         {task.effort ? <><dt>Effort</dt><dd>{task.effort} hours</dd></> : null}
       </dl>
+      {editable && task.status === "Blocked" && <div><button type="button" disabled={locked || !s.store} onClick={() => void raise()}>Raise an issue</button>{issueMsg && <p role="status" className="muted">{issueMsg}</p>}</div>}
       <h3>Waits for</h3>
       {task.predecessors.length === 0 ? <p className="muted">Nothing. It can start at the project start.</p> : <ul>{task.predecessors.map((p) => { const x = byKey.get(p); return <li key={p}>{asText(x?.title ?? p)} <span className="muted">· {x?.status ?? "Unknown"}</span> {editable && <button type="button" className="link" disabled={locked} onClick={() => void api.change(task.key, { predecessors: task.predecessors.filter((y) => y !== p) }, `Removed a predecessor from ${task.title}`)}>Remove</button>}</li>; })}</ul>}
       {editable && <div className="form"><label>Add a predecessor<select value={pick} onChange={(e) => setPick(e.target.value)}><option value="">Choose a task</option>{d.tasks.filter((t) => t.key !== task.key && !task.predecessors.includes(t.key)).map((t) => <option key={t.key} value={t.key}>{asText(t.title)}</option>)}</select></label><div className="actions"><button type="button" disabled={!pick || locked} onClick={() => { void api.change(task.key, { predecessors: [...task.predecessors, pick] }, `Added a predecessor to ${task.title}`); setPick(""); }}>Add</button></div></div>}
