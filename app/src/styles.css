@@ -2,7 +2,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 400 14px/20px var(--font-sans); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-main { max-width: 1440px; margin: 0 auto; padding: 24px 16px; }
+main { max-width: 1440px; padding: 24px 16px; outline: none; }
 h1 { font: 700 28px/36px var(--font-display); margin: 0 0 4px; }
 h2 { font: 700 18px/26px var(--font-display); margin: 0 0 8px; }
 .muted { color: var(--text-muted); font-size: 12px; line-height: 16px; }
@@ -32,3 +32,42 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--bord
 thead th { background: var(--surface-2); font-weight: 600; }
 th.phase { background: var(--surface); }
 td.num { text-align: right; }
+
+/* ---- App shell (7.5) ---- */
+.shell { display: grid; grid-template-columns: 248px 1fr; grid-template-rows: 60px 1fr; min-height: 100vh; }
+.side { grid-row: 1 / 3; background: var(--surface); border-right: 1px solid var(--border); padding: 16px; }
+.side nav, .bottom { display: grid; gap: 4px; margin-top: 24px; }
+.side nav a, .bottom a { padding: 8px 12px; border-radius: 6px; color: var(--text); text-decoration: none; font-weight: 600; }
+.side nav a[aria-current="page"], .bottom a[aria-current="page"] { background: var(--accent-soft); color: var(--link); }
+.top { grid-column: 2; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.top-logo { display: none; }
+.shell > main { grid-column: 2; }
+.bottom { display: none; }
+.logo svg { width: 160px; height: auto; display: block; }
+.logo-dark { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .logo-light { display: none; } :root:not([data-theme="light"]) .logo-dark { display: block; } }
+:root[data-theme="dark"] .logo-light { display: none; } :root[data-theme="dark"] .logo-dark { display: block; }
+.skip { position: absolute; left: -999px; } .skip:focus { left: 8px; top: 8px; z-index: 10; background: var(--surface); padding: 8px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (max-width: 760px) {
+  .shell { grid-template-columns: 1fr; grid-template-rows: 56px 1fr 56px; }
+  .side { display: none; } .top, .shell > main { grid-column: 1; } .top-logo { display: block; } .top-logo .logo svg { width: 110px; }
+  .bottom { display: flex; position: fixed; bottom: 0; left: 0; right: 0; margin: 0; background: var(--surface); border-top: 1px solid var(--border); justify-content: space-around; z-index: 5; }
+  .shell > main { padding-bottom: 80px; }
+}
+.banner { padding: 8px 12px; border-radius: 6px; margin: 8px 0; border: 1px solid var(--border); }
+.banner.warn { background: var(--warning-bg); color: var(--warning-fg); } .banner.err { background: var(--negative-bg); color: var(--negative-fg); } .banner.info { background: var(--surface-2); }
+.badge.info { color: var(--link); background: var(--accent-soft); }
+.empty { border: 1px dashed var(--border); border-radius: 6px; padding: 12px; } .empty p { margin: 4px 0 0; color: var(--text-muted); }
+section.card { margin-top: 16px; } section.card h2 { margin-top: 0; }
+button.link { background: none; color: var(--link); text-decoration: underline; padding: 0 4px; font-weight: 600; }
+input:not([type]), input[type="text"] { width: 100%; font: 400 14px/20px var(--font-sans); padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); }
+.tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-top: 16px; }
+.tile h2 { font-size: 14px; margin: 0; color: var(--text-muted); } .tile p { margin: 4px 0; } .tile .big { font: 700 22px/28px var(--font-display); }
+.filters { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0; } .filters details { min-width: 140px; }
+.scroll { overflow-x: auto; }
+.timeline { position: relative; display: grid; gap: 6px; }
+.tl-row { display: grid; grid-template-columns: 7rem 1fr; align-items: center; gap: 0; } .tl-track { position: relative; height: 14px; background: var(--surface-2); border-radius: 4px; }
+.tl-bar { position: absolute; top: 0; bottom: 0; background: var(--primary); border-radius: 4px; min-width: 4px; }
+.tl-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--negative-fg); }
+progress { width: 100%; max-width: 360px; }

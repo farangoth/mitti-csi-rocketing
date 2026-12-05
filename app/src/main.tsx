@@ -1,6 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
-import { App } from "./App";
+import { SessionProvider } from "./ui/session";
+import { DataProvider } from "./ui/projectsData";
+import { Shell } from "./ui/Shell";
 
-createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
+createRoot(document.getElementById("root")!).render(<StrictMode><SessionProvider><DataProvider><Shell /></DataProvider></SessionProvider></StrictMode>);

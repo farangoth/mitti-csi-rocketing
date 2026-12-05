@@ -114,9 +114,7 @@ function ToolsCard() {
 export function App() {
   const [view, setView] = useState<"hello" | "engine" | "gantt">("hello");
   return (
-    <main>
-      <h1>CS&amp;I Delivery Platform</h1>
-      <p className="muted">Day one: foundations. This page checks that the artifact can reach everything the build needs.</p>
+    <div>
       <nav className="tabs" aria-label="Pages">
         <a role="button" tabIndex={0} onClick={() => setView("hello")} onKeyDown={(e) => e.key === "Enter" && setView("hello")}>Hello</a>
         <a role="button" tabIndex={0} onClick={() => setView("engine")} onKeyDown={(e) => e.key === "Enter" && setView("engine")}>Engine</a>
@@ -125,6 +123,6 @@ export function App() {
       {view === "hello" && <div className="grid"><UserCard /><SalesforceCard /><DbCard /><ToolsCard /></div>}
       {view === "engine" && <EnginePage />}
       {view === "gantt" && <GanttSpike />}
-    </main>
+    </div>
   );
 }

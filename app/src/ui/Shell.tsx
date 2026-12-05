@@ -1,0 +1,52 @@
+import type { ReactNode } from "react";
+import darkLogo from "../../../assets/logos/mitti-bysc-dark.svg?raw";
+import whiteLogo from "../../../assets/logos/mitti-bysc-white.svg?raw";
+import { useRoute } from "./router";
+import { useSession } from "./session";
+import { asText } from "../lib/untrusted";
+import { StartProject } from "./pages/StartProject";
+import { Overview } from "./pages/Overview";
+import { Home } from "./pages/Home";
+import { Projects } from "./pages/Projects";
+import { Welcome } from "./pages/Welcome";
+import { Banner } from "./components";
+import { Checks } from "./pages/Checks";
+
+/** Inline SVG from assets/logos, never recoloured. The light and dark files swap with the theme. */
+function Logo() {
+  return (
+    <span className="logo" role="img" aria-label="Mitti, by SafetyCulture">
+      <span className="logo-light" aria-hidden="true" dangerouslySetInnerHTML={{ __html: darkLogo }} />
+      <span className="logo-dark" aria-hidden="true" dangerouslySetInnerHTML={{ __html: whiteLogo }} />
+    </span>
+  );
+}
+
+const NAV = [["home", "Home"], ["projects", "Projects"], ["checks", "Build checks"]] as const;
+
+export function Shell(): ReactNode {
+  const route = useRoute(); const s = useSession();
+  const active = route.name === "start" || route.name === "project" ? (route.name === "project" ? "projects" : "home") : route.name === "engine" || route.name === "gantt" ? "checks" : route.name;
+  const links = NAV.map(([k, label]) => <a key={k} href={`#${k}`} aria-current={active === k ? "page" : undefined}>{label}</a>);
+  return (
+    <div className="shell">
+      <a className="skip" href="#content" onClick={(e) => { e.preventDefault(); document.getElementById("content")?.focus(); }}>Skip to content</a>
+      <aside className="side"><Logo /><nav aria-label="Main">{links}</nav></aside>
+      <header className="top"><span className="top-logo"><Logo /></span><span className="who">{asText(s.name) || "Signed out"} · {s.role.role}</span></header>
+      <main id="content" tabIndex={-1}>
+        {s.loading ? <p role="status" className="muted">Loading your session.</p> : (
+          <>
+            {!s.loading && !s.firstVisitDone && s.store && route.name !== "welcome" && <Banner tone="info">This looks like your first visit. <a href="#welcome">Open the welcome page</a> to check your connections and role.</Banner>}
+            {route.name === "home" && <Home />}
+            {route.name === "projects" && <Projects />}
+            {route.name === "welcome" && <Welcome />}
+            {route.name === "start" && <StartProject sfId={route.sfId} />}
+            {route.name === "project" && <Overview projectKey={route.key} />}
+            {(route.name === "checks" || route.name === "engine" || route.name === "gantt") && <Checks route={route.name} />}
+          </>
+        )}
+      </main>
+      <nav className="bottom" aria-label="Main, phone">{links}</nav>
+    </div>
+  );
+}
