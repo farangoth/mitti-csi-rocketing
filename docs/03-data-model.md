@@ -299,7 +299,7 @@ templates/{templateId}/rows/{rowKey}
 catalogues/addons, catalogues/features
 roles/{userId}
 settings/platform
-cache/salesforce/{acRequestId}
+cache/sf-{acRequestId}
 data/users/{userId}/...        (private: settings, saved filters, drafts)
 ```
 

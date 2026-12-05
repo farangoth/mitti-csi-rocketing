@@ -24,7 +24,7 @@ describe("create project (5.4 step 3, 3.8)", () => {
     expect(paths.filter((p) => p.startsWith("projects/AC-90001/tasks/"))).toHaveLength(input().plan.tasks.length);
     expect(paths.filter((p) => p.startsWith("projects/AC-90001/usecases/"))).toHaveLength(1);
     expect(paths).toContain("projects/AC-90001/people/003000000000001AAA");
-    expect(paths).toContain("cache/salesforce/a1B000000000001AAA");
+    expect(paths).toContain("cache/sf-a1B000000000001AAA");
     expect(paths.filter((p) => p.includes("/log/"))).toHaveLength(1);
     expect(progress.at(-1)).toBe(progress.length === 0 ? 0 : progress.at(-1));
     const log = [...port.docs.entries()].find(([p]) => p.includes("/log/"))![1];
@@ -80,6 +80,6 @@ describe("create project (5.4 step 3, 3.8)", () => {
     const port = memoryPort(); const store = createStore(port, "u1");
     await createProject(store, input());
     expect(JSON.stringify(port.docs.get("projects/AC-90001"))).not.toMatch(/painPoints|"arr"|successCriteria|dealContext/);
-    expect(JSON.stringify(port.docs.get("cache/salesforce/a1B000000000001AAA"))).toMatch(/painPoints.*"arr"/);
+    expect(JSON.stringify(port.docs.get("cache/sf-a1B000000000001AAA"))).toMatch(/painPoints.*"arr"/);
   });
 });

@@ -43,7 +43,7 @@ export async function createProject(store: Store, i: CreateInput, onProgress?: (
     ...i.setup.useCases.map((u: UseCase, n) => ({ path: `projects/${key}/usecases/${u.id}`, data: { ...u, wave: n } as Doc })),
     ...i.plan.tasks.map((t) => ({ path: `projects/${key}/tasks/${t.key}`, data: { ...t, projectKey: key } as Doc })),
     ...i.contacts.map((c) => ({ path: `projects/${key}/people/${c.id}`, data: { name: c.name, email: c.email, role: c.title, side: "customer", source: "Salesforce contact", sfId: c.id, active: true } as Doc })),
-    { path: `cache/salesforce/${i.draft.sfId}`, data: { readAt: i.now, readBy: i.user.id, key, sfStatus: i.draft.sfStatus, sfRag: i.draft.sfRag ?? "", pathway: i.draft.pathway, context: i.draft.context, links: i.draft.links, regionL2: i.regionL2, regionL1: i.regionL1 } },
+    { path: `cache/sf-${i.draft.sfId}`, data: { readAt: i.now, readBy: i.user.id, key, sfStatus: i.draft.sfStatus, sfRag: i.draft.sfRag ?? "", pathway: i.draft.pathway, context: i.draft.context, links: i.draft.links, regionL2: i.regionL2, regionL1: i.regionL1 } },
   ];
   const total = entries.length + 1;
   await store.putMany(entries, (d) => onProgress?.(d, total));
@@ -77,7 +77,7 @@ export async function loadProject(store: Store, key: string) {
   if (!project) return null;
   const [tasks, usecases, nextsteps, people, cache] = await Promise.all([
     listLive(store, `projects/${key}/tasks`), listLive(store, `projects/${key}/usecases`), listLive(store, `projects/${key}/nextsteps`), listLive(store, `projects/${key}/people`),
-    store.get(`cache/salesforce/${project.sfId}`),
+    store.get(`cache/sf-${project.sfId}`),
   ]);
   return {
     project, cache,

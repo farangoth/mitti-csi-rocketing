@@ -15,8 +15,9 @@
     return { payload: { totalSize: 2, done: true, records: [req("a1B000000000001AAA", "AC -90001"), req("a1B000000000002AAA", "AC -90002", { Account__r: { Name: "Sample Logistics" } })] } };
   } };
   const snap = (v, id) => ({ id, exists: v !== undefined, data: () => v });
-  const db = { doc: (p) => ({ get: async () => snap(docs.get(p), p.split("/").pop()), set: async (v) => { docs.set(p, JSON.parse(JSON.stringify(v))); } }),
-    collection: (c) => ({ doc: (id) => db.doc(c + "/" + id), get: async () => ({ docs: [...docs.entries()].filter(([p]) => p.startsWith(c + "/") && p.split("/").length === c.split("/").length + 1).map(([p, v]) => snap(v, p.split("/").pop())) }) }) };
+  const bad = (p, odd) => { if (p.split("/").length % 2 === (odd ? 0 : 1)) throw new Error("Invalid path: " + p); };
+  const db = { doc: (p) => (bad(p, false), { get: async () => snap(docs.get(p), p.split("/").pop()), set: async (v) => { docs.set(p, JSON.parse(JSON.stringify(v))); } }),
+    collection: (c) => (bad(c, true), { doc: (id) => db.doc(c + "/" + id), get: async () => ({ docs: [...docs.entries()].filter(([p]) => p.startsWith(c + "/") && p.split("/").length === c.split("/").length + 1).map(([p, v]) => snap(v, p.split("/").pop())) }) }) };
   const user = { id: async () => "user-1", isOwner: async () => true, me: async () => ({ name: "Test Owner", email: "test.owner@example.com" }) };
   window.__saved = [];
   const downloads = { save: async (f) => { window.__saved.push(f); } };

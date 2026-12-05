@@ -28,7 +28,18 @@ export function projectOf(path: string): string | null {
 
 export interface PutOptions { log?: boolean }
 
-export function createStore(port: DbPort, by: string, now: () => string = () => new Date().toISOString()) {
+/** The db treats an even number of path segments as a document and an odd number as a collection (8.3). A wrong shape is caught here with a clear message. */
+export function checkDocPath(path: string): string {
+  if (path.split("/").length % 2 !== 0 || path.split("/").some((x) => !x)) throw new Error(`The path "${path}" is not a document path (it needs an even number of parts). This is a bug in the platform: tell Clément.`);
+  return path;
+}
+export function checkCollectionPath(path: string): string {
+  if (path.split("/").length % 2 !== 1 || path.split("/").some((x) => !x)) throw new Error(`The path "${path}" is not a collection path (it needs an odd number of parts). This is a bug in the platform: tell Clément.`);
+  return path;
+}
+
+export function createStore(rawPort: DbPort, by: string, now: () => string = () => new Date().toISOString()) {
+  const port: DbPort = { get: (p) => rawPort.get(checkDocPath(p)), set: (p, v) => rawPort.set(checkDocPath(p), v), list: (c) => rawPort.list(checkCollectionPath(c)) };
   // One write at a time per document (runtime rule). Different documents can be written in parallel.
   const chains = new Map<string, Promise<unknown>>();
   let counter = 0;

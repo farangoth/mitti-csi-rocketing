@@ -111,3 +111,12 @@ describe("seed templates (step 8)", () => {
     expect((await loadTemplate(store, "onboarding"))!.rows.some((r) => r.key === "review-scope")).toBe(false);
   });
 });
+
+describe("path shape (8.3)", () => {
+  it("rejects a document path with an odd number of parts, and a collection path with an even number", async () => {
+    const store = createStore(memoryPort(), "u1");
+    await expect(store.put("cache/salesforce/abc", { a: 1 })).rejects.toThrow(/not a document path/);
+    expect(() => store.list("projects/AC-1")).toThrow(/not a collection path/);
+    await store.put("cache/sf-abc", { a: 1 });
+  });
+});
