@@ -21,3 +21,14 @@ code, .mono { font-family: var(--font-mono); font-size: 12px; }
 ul.tools { margin: 4px 0 12px; padding-left: 18px; }
 nav.tabs { display: flex; gap: 8px; margin-top: 16px; }
 nav.tabs a { color: var(--link); cursor: pointer; text-decoration: underline; }
+.form { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+label { display: grid; gap: 4px; font-weight: 600; }
+select, input[type="date"] { width: 100%; min-width: 0; font: 400 14px/20px var(--font-sans); padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); }
+fieldset { margin: 16px 0 0; border: 1px solid var(--border); border-radius: 6px; }
+legend { font-weight: 600; padding: 0 4px; }
+label.check { display: flex; gap: 8px; font-weight: 400; align-items: center; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+thead th { background: var(--surface-2); font-weight: 600; }
+th.phase { background: var(--surface); }
+td.num { text-align: right; }

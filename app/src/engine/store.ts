@@ -1,0 +1,139 @@
+import type { Db } from "../lib/claude";
+import { ADD_ONS, FEATURES } from "./seed/catalogues";
+import { ONBOARDING_TEMPLATE } from "./seed/onboarding";
+import type { Template, TemplateRow } from "./types";
+
+/**
+ * Data layer, 3.8 and 8.3.
+ *  - The port has NO delete method. Nothing in the app can remove data (rule 1, 2.2). Archive and restore only.
+ *  - Every operation runs one at a time (runtime rule: one write at a time per document).
+ *  - Changes under projects/{key}/ are written to that project's activity log (2.9) with the values before.
+ *  - Who may write is checked by the app's role layer (Monday), not here.
+ */
+export type Doc = Record<string, unknown>;
+export interface DbPort {
+  get(path: string): Promise<Doc | null>;
+  set(path: string, value: Doc): Promise<void>;
+  list(collectionPath: string): Promise<{ id: string; data: Doc }[]>;
+}
+
+export interface LogEntry extends Doc { at: string; by: string; action: "create" | "update" | "archive" | "restore"; path: string; before: Doc | null }
+
+const clean = (v: Doc): Doc => JSON.parse(JSON.stringify(v)) as Doc; // drops undefined, which documents cannot hold
+
+export function projectOf(path: string): string | null {
+  const m = /^projects\/([^/]+)\//.exec(path);
+  return m ? m[1]! : null;
+}
+
+export function createStore(port: DbPort, by: string, now: () => string = () => new Date().toISOString()) {
+  let chain: Promise<unknown> = Promise.resolve();
+  let counter = 0;
+  const queued = <T>(fn: () => Promise<T>): Promise<T> => {
+    const run = chain.then(fn, fn);
+    chain = run.catch(() => undefined);
+    return run;
+  };
+  const logIt = async (action: LogEntry["action"], path: string, before: Doc | null) => {
+    const project = projectOf(path);
+    if (!project || path.includes("/log/")) return;
+    const at = now();
+    const id = `${Date.parse(at).toString(36)}-${(counter++).toString(36)}`;
+    const entry: LogEntry = { at, by, action, path, before };
+    await port.set(`projects/${project}/log/${id}`, clean(entry));
+  };
+  return {
+    get: (path: string) => queued(() => port.get(path)),
+    list: (collectionPath: string) => queued(() => port.list(collectionPath)),
+    /** Create or replace a document. Returns what was there before (null if new). */
+    put: (path: string, data: Doc) => queued(async () => {
+      const before = await port.get(path);
+      await port.set(path, clean(data));
+      await logIt(before ? "update" : "create", path, before);
+      return before;
+    }),
+    /** Archive instead of delete, with the old values in the log so it can be undone (2.2). */
+    archive: (path: string) => queued(async () => {
+      const before = await port.get(path);
+      if (!before) throw new Error(`There is nothing at ${path} to archive. Check the name and try again.`);
+      await port.set(path, clean({ ...before, archived: true, archivedAt: now(), archivedBy: by }));
+      await logIt("archive", path, before);
+    }),
+    restore: (path: string) => queued(async () => {
+      const before = await port.get(path);
+      if (!before) throw new Error(`There is nothing at ${path} to restore. Check the name and try again.`);
+      const { archivedAt: _a, archivedBy: _b, ...rest } = before;
+      await port.set(path, clean({ ...rest, archived: false }));
+      await logIt("restore", path, before);
+    }),
+  };
+}
+export type Store = ReturnType<typeof createStore>;
+
+/** Live (not archived) documents of a collection. */
+export async function listLive(store: Store, path: string) {
+  return (await store.list(path)).filter((d) => d.data.archived !== true);
+}
+
+// ---------- Seed templates (step 8) ----------
+
+export interface SeedResult { template: "created" | "updated" | "unchanged"; rows: number; addOns: number; features: number }
+
+/** Writes the onboarding template and catalogues. Run by the owner after publish; seeds are never hardcoded in the page (runtime rule). */
+export async function seedTemplates(store: Store, now: () => string = () => new Date().toISOString()): Promise<SeedResult> {
+  const t = ONBOARDING_TEMPLATE;
+  const existing = await store.get(`templates/${t.id}`);
+  const same = existing && existing.version === t.version && existing.rowCount === t.rows.length;
+  if (!same) {
+    await store.put(`templates/${t.id}`, { id: t.id, offering: t.offering, tiers: t.tiers, version: t.version, status: t.status, rowCount: t.rows.length, seededAt: now() });
+    for (const [order, row] of t.rows.entries()) await store.put(`templates/${t.id}/rows/${row.key}`, { ...row, order });
+    await store.put("catalogues/addons", { items: ADD_ONS });
+    await store.put("catalogues/features", { items: FEATURES });
+  }
+  return { template: same ? "unchanged" : existing ? "updated" : "created", rows: t.rows.length, addOns: ADD_ONS.length, features: FEATURES.length };
+}
+
+export async function loadTemplate(store: Store, id: string): Promise<Template | null> {
+  const meta = await store.get(`templates/${id}`);
+  if (!meta) return null;
+  const rows = (await listLive(store, `templates/${id}/rows`)).map((d) => d.data as unknown as TemplateRow & { order: number }).sort((a, b) => a.order - b.order);
+  return { id, offering: meta.offering as Template["offering"], tiers: meta.tiers as Template["tiers"], version: meta.version as number, status: meta.status as Template["status"], rows: rows.map(({ order: _o, ...r }) => r as TemplateRow) };
+}
+
+// ---------- Adapter for window.claude db ----------
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
+/** Snapshot shapes are UNVERIFIED: accept a plain value, or an object with data(), and arrays or forEach for collections. */
+function snapData(snap: unknown): Doc | null {
+  if (isObj(snap) && typeof snap.exists === "boolean" && !snap.exists) return null;
+  const d = isObj(snap) && typeof snap.data === "function" ? (snap.data as () => unknown)() : snap;
+  return isObj(d) ? (d as Doc) : null;
+}
+export function claudePort(db: Db): DbPort {
+  return {
+    get: async (path) => snapData(await db.doc(path).get()),
+    set: async (path, value) => { await db.doc(path).set(value); },
+    list: async (path) => {
+      const col = db.collection(path);
+      if (!col.get) throw new Error("This database does not list collections. Check the db capability.");
+      const snap = await col.get();
+      const out: { id: string; data: Doc }[] = [];
+      const docs = isObj(snap) && Array.isArray(snap.docs) ? snap.docs : Array.isArray(snap) ? snap : null;
+      if (docs) for (const d of docs) { if (isObj(d)) { const data = snapData(d); if (data && typeof d.id === "string") out.push({ id: d.id, data }); } }
+      else if (isObj(snap) && typeof snap.forEach === "function") (snap.forEach as (f: (d: unknown) => void) => void)((d) => { if (isObj(d)) { const data = snapData(d); if (data && typeof d.id === "string") out.push({ id: d.id, data }); } });
+      return out;
+    },
+  };
+}
+
+/** In-memory port for tests and for the page when no database is available. */
+export function memoryPort(): DbPort & { docs: Map<string, Doc> } {
+  const docs = new Map<string, Doc>();
+  const depth = (p: string) => p.split("/").length;
+  return {
+    docs,
+    get: async (p) => (docs.has(p) ? (JSON.parse(JSON.stringify(docs.get(p))) as Doc) : null),
+    set: async (p, v) => { docs.set(p, JSON.parse(JSON.stringify(v)) as Doc); },
+    list: async (c) => [...docs.entries()].filter(([p]) => p.startsWith(c + "/") && depth(p) === depth(c) + 1).map(([p, d]) => ({ id: p.slice(c.length + 1), data: JSON.parse(JSON.stringify(d)) as Doc })),
+  };
+}

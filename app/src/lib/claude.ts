@@ -10,11 +10,12 @@ export interface DocRef {
 }
 export interface Db {
   doc(path: string): DocRef;
-  collection(path: string): { doc(id: string): DocRef };
+  collection(path: string): { doc(id: string): DocRef; get?(): Promise<unknown> }; // collection.get() shape UNVERIFIED
 }
 export interface Profile { name?: string; email?: string; title?: string }
 export interface UserCap {
   id(): Promise<string>;
+  isOwner?(): Promise<boolean>;
   me?(): Promise<Profile & { id?: string }>;
   profiles?(ids: string[]): Promise<Record<string, Profile>>;
 }
