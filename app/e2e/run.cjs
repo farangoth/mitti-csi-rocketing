@@ -91,6 +91,8 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     must(await p.getByText("Show 1 low-confidence signal").isVisible(), `${name}: low-confidence signals are hidden by default`);
     must(await p.getByText(/Open the source/).isVisible(), `${name}: signal shows its evidence and source link`);
     must(!(await p.locator("body").innerText()).includes("No evidence"), `${name}: signal without usable evidence is dropped`);
+    await p.getByRole("button", { name: "Edit", exact: true }).first().click(); await p.getByLabel("Title", { exact: true }).fill("IT has not approved site access (edited)"); await p.getByRole("button", { name: "Save edit" }).click();
+    await p.waitForSelector("text=(edited)", { timeout: 8000 }); must(true, `${name}: a signal can be edited before it is accepted`);
     await p.getByRole("button", { name: /Accept all high/ }).click(); await p.getByRole("button", { name: "Confirm and apply" }).click();
     await p.waitForSelector("text=Confirm and apply", { state: "detached", timeout: 8000 }); await p.waitForTimeout(500);
     await p.evaluate(() => { location.hash = "#raid-AC-90001"; }); await p.waitForSelector("text=IT has not approved site access", { timeout: 8000 });

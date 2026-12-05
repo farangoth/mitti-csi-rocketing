@@ -3,7 +3,7 @@ import { useSession } from "./session";
 import { listLive } from "../engine/store";
 import { loadProject } from "../domain/projects";
 import { applySuggestion } from "../domain/advisorApply";
-import { buildSignalsPrompt, parseSignals, type Signal } from "../domain/signals";
+import { buildSignalsPrompt, editable, editSignal, parseSignals, type Signal } from "../domain/signals";
 import { appliedLabel, customerDomains, fetchSources, loadSignals, saveSignals, setStatus, sinceFor } from "../domain/signalStore";
 import { use, type SampleCap, type SampleError } from "../lib/claude";
 import { asText, safeHttpsUrl } from "../lib/untrusted";
@@ -22,6 +22,7 @@ export function Signals({ d, reload }: Pick<TabProps, "d" | "reload">) {
   const [msg, setMsg] = useState<{ tone: "info" | "err" | "warn"; text: string } | null>(null);
   const [showLow, setShowLow] = useState(false);
   const [confirmAll, setConfirmAll] = useState(false);
+  const [edit, setEdit] = useState<{ id: string; f: Record<string, string> } | null>(null);
   const [sample, setSample] = useState<SampleCap | null | undefined>(undefined);
   const ctl = useRef<AbortController | null>(null);
   useEffect(() => { let on = true; void use("sample").then((x) => on && setSample(() => x)); return () => { on = false; ctl.current?.abort(); }; }, []);
@@ -58,6 +59,15 @@ export function Signals({ d, reload }: Pick<TabProps, "d" | "reload">) {
   }
   async function one(sig: Signal) { if (await accept(sig)) { await load(); await reload(); } }
   async function dismiss(sig: Signal) { if (s.store) { await setStatus(s.store, key, sig, "dismissed"); await load(); } }
+  async function saveEdit(sig: Signal) {
+    if (!s.store || !edit) return;
+    try { const next = editSignal(sig, edit.f, d.tasks, [], { today: s.today, projectStart: d.project.startDate }); await setStatus(s.store, key, next, "new"); setEdit(null); await load(); }
+    catch (e) { setMsg({ tone: "err", text: `${e instanceof Error ? e.message : "That edit is not valid."} Nothing was saved.` }); }
+  }
+  function startEdit(sig: Signal) {
+    const a = sig.suggestion.apply;
+    setEdit({ id: sig.id, f: a.kind === "raid" ? { title: a.title, owner: a.owner, due: a.due, probability: String(a.probability ?? ""), impact: String(a.impact ?? "") } : a.kind === "nextStep" ? { title: a.text, owner: a.owner, due: a.due } : {} });
+  }
   const fresh = (list ?? []).filter((x) => x.status === "new");
   const high = fresh.filter((x) => x.confidence === "high" && !x.customerVisible);
   const shown = fresh.filter((x) => showLow || x.confidence !== "low");
@@ -85,7 +95,12 @@ export function Signals({ d, reload }: Pick<TabProps, "d" | "reload">) {
             <div>{asText(g.suggestion.preview)}</div>
             {g.suggestion.reason && <div className="muted">Why: {asText(g.suggestion.reason)}</div>}
             <blockquote className="muted">&ldquo;{asText(g.evidence.excerpt)}&rdquo; {g.evidence.speaker ? `Said by ${asText(g.evidence.speaker)}. ` : ""}{g.evidence.kind === "gong" ? "Gong call" : "Email"}{g.evidence.date ? `, ${fmtDate(g.evidence.date)}` : ""}. {safeHttpsUrl(g.evidence.url) && <a href={safeHttpsUrl(g.evidence.url)!} target="_blank" rel="noopener noreferrer">Open the source</a>}</blockquote>
-            <div className="actions"><button type="button" onClick={() => void one(g)}>Accept</button><button type="button" onClick={() => void dismiss(g)}>Dismiss</button></div>
+            {edit?.id === g.id ? (
+              <div className="form">
+                {Object.entries(edit.f).map(([k, v]) => <label key={k}>{k[0]!.toUpperCase() + k.slice(1)}<input value={v} maxLength={200} onChange={(e) => setEdit({ id: g.id, f: { ...edit.f, [k]: e.target.value } })} /></label>)}
+                <div className="actions"><button type="button" className="primary" onClick={() => void saveEdit(g)}>Save edit</button><button type="button" onClick={() => setEdit(null)}>Cancel</button></div>
+              </div>
+            ) : <div className="actions"><button type="button" onClick={() => void one(g)}>Accept</button>{editable(g) && <button type="button" onClick={() => startEdit(g)}>Edit</button>}<button type="button" onClick={() => void dismiss(g)}>Dismiss</button></div>}
           </li>
         ))}
       </ul>

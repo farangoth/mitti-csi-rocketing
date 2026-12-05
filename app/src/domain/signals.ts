@@ -92,3 +92,17 @@ export function parseSignals(raw: unknown, tasks: PlanTask[], raid: { title: str
 }
 
 export const evidenceLabel = (e: Signal["evidence"]) => `${e.kind === "gong" ? "Gong call" : "email"} ${e.date || ""}`.trim();
+
+/** Edit before accepting (5.25). Only RAID items and next steps can be edited. The edited change goes through the same checks again. */
+export function editable(s: Signal): boolean { return s.suggestion.apply.kind === "raid" || s.suggestion.apply.kind === "nextStep"; }
+export function editSignal(s: Signal, f: Record<string, string>, tasks: PlanTask[], raid: { title: string; key?: string }[], ctx: { today: ISODate; projectStart: ISODate }): Signal {
+  const a = s.suggestion.apply;
+  const change = a.kind === "raid"
+    ? { op: "add_raid", fields: { type: a.type, title: f.title, owner: f.owner ?? "", due: f.due ?? "", ...(f.probability ? { probability: Number(f.probability) } : {}), ...(f.impact ? { impact: Number(f.impact) } : {}) }, reason: s.suggestion.reason }
+    : { op: "add_next_step", fields: { title: f.title, owner: f.owner ?? "", due: f.due ?? "" }, reason: s.suggestion.reason };
+  const r = parseAnswer({ summary: "s", options: [{ title: "s", changes: [change] }] }, tasks, ctx);
+  const sug = r.options[0]?.changes[0];
+  if (!sug) throw new Error(r.dropped[0] ?? "That edit is not valid.");
+  void raid;
+  return { ...s, suggestion: sug };
+}
