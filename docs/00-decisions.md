@@ -1,7 +1,7 @@
 # 00. Decisions index
 
 > Every decision made while writing the design, in one list. Where two disagree, the higher number wins.
-> Source section in brackets. Updated 2026-12-05.
+> Source section in brackets. Updated 2026-12-05 (D44 to D52 record the judgement calls made while building).
 
 | # | Decision | Section |
 |---|---|---|
@@ -48,3 +48,12 @@
 | D41 | Trial: Funnel Display Bold is used for the main headers (page title and section titles) in the app, reversing part of D35. Body text stays Geist. One token (`--font-display`) switches it back. Confirm or revert after the demo. | 7.11 |
 | D42 | Plan length follows the effort data (D26 durations), not the tier window. A plan can finish well before the target date, and the gap to target shows it as early. Padding plans to the tier window is parked in 99-improvements.md. | 3.5, 3.4b |
 | D43 | The plan starts from the Salesforce start date, even when it is in the past. Tasks that should already have happened show as overdue, and the project RAG reflects that. A "reset plan to today" action is parked in 99-improvements.md. | 3.4, 5.4 |
+| D44 | The customer view is a mode on the project page, not a separate link. It is built only from one projection, and the projection is an allow-list: tasks and RAID items appear only when marked shareable. Anything sent out is built from a customer view read just before. | 5.13 |
+| D45 | Signals scan when the user presses Scan now. They can only suggest RAID items and updates, next steps, owner and date changes, and Done. | 5.25 |
+| D46 | The Team view lists everyone who owns a started project and does not filter to the manager's regions. Unassigned requests use the creator's L2 region (`Created_by_L2_Region__c`), because `Region__c` is mostly empty. | 5.19 |
+| D47 | The artifact owner is the admin. Roles are set on the Welcome page and stored in `roles/{userId}`, which only the owner can write. People appear there after they first open the platform (`directory/{userId}`). | 2.5, 5.20 |
+| D48 | Only the owner can publish a template (database rule). Each publish makes the next version and keeps the old rows under `templates/{id}/versions/{n}`. Seeding never overwrites a version published from the editor. A publish from a stale copy is refused. | 5.16 |
+| D49 | Time can be exported for another person by managers and admin only, hours only, with each export logged in `timeExports`. | 5.14 |
+| D50 | Task sets are saved under the user's name (`personalSets/{userId}/sets`). Add-ons are ready-made sets. Publishing a set to a team library is not built. "Personal" means kept under your name. The database lets any signed-in viewer read it. | 5.16 |
+| D51 | Attachments are https links with a label, internal only. The artifact has no file store. | 5.7 |
+| D52 | Task and RAID keys are numbered after every key ever used, archived ones included, so an archived item is never overwritten. | 3.2 |

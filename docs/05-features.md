@@ -2,6 +2,7 @@
 
 > CS&I Delivery Platform. Design document, section 5 of 10.
 > Owner: Clément Savalle-Anthonioz. Status: Draft v0.1 (2026-12-05).
+> **Built state:** this section is the design. Where the build differs, or a feature is not built, `14-coverage.md` says so. Decisions D44 to D52 record the differences.
 > Depends on: sections 1 to 4. Feature scope as in section 1.5. "Later" items are in `99-improvements.md`.
 
 ---

@@ -1,10 +1,43 @@
 # 99. Improvements backlog
 
 > CS&I Delivery Platform. Everything agreed as "later", in one place.
-> Owner: Clément Savalle-Anthonioz. Updated 2026-12-05.
+> Owner: Clément Savalle-Anthonioz. Updated 2026-12-05, after the build.
 > Each item links to where it was decided. Section 10 (roadmap) orders them.
 
 ---
+
+## Status after the build (2026-12-05)
+
+Everything in the MVP scope and every stretch item is built (see `14-coverage.md`). These were first listed as "later" or "cut if short" and are now built, so they are not open improvements:
+
+| Item | Where |
+|---|---|
+| Gantt drag to edit (was I-10) | 5.6, D32 |
+| Reports made by Claude | 5.26 |
+| Template editor, with preview and versions | 5.16 |
+| Personal task sets and add-on sets (the personal part) | 5.16, D50 |
+| Kanban swimlanes, baseline ghost bars on the Gantt | 5.6 |
+| Archived items with Restore, comments, links on tasks, import tasks from CSV, time CSV (own and for others), print from the customer view | 5.7, 5.14 |
+| Roles admin, project status and owner change, Activity tab | 5.20, 2.2, 5.1 |
+
+## Gaps found in the coverage check (open)
+
+| # | Improvement | Section |
+|---|---|---|
+| I-53 | Top bar search across projects, tasks, and people. | 5.1 |
+| I-54 | Show the age of Salesforce data on a project, with a Refresh button that re-reads it. | 5.1, 3.8 |
+| I-55 | Edit a project's setup after creation (tier, use cases, rollout, modules), and create a project by hand for managers. | 5.4 |
+| I-56 | Archive a whole project, with Restore. | 2.2 |
+| I-57 | Platform settings for admin: RAG thresholds, working hours, catalogues. | 5.20 |
+| I-58 | Use the per-project module switches to hide tabs (P7). Today the flags are stored and not read. | 5.1 |
+| I-59 | Task card text from the template (description, objective, process steps, collateral links), a deliverable link, and customer-visible comments. | 5.7 |
+| I-60 | Change Request link in the scope meter when anything is over. | 5.17 |
+| I-61 | Integration, Content Design, and Assisted Trial templates (D27, D28), and a team library for shared task sets. The team library needs a database rule that lets managers write it. | 5.16 |
+| I-62 | Team view filtered to the manager's regions, and "Projects I follow" for internal viewers. | 5.2, 5.19 |
+| I-63 | Refresh the stored RAG on read, so an expired override or an overdue task shows without anyone editing the plan. | 3.4b |
+| I-64 | Safer concurrent edits: plan changes write whole task documents from the page's copy, so two people editing dependent tasks at the same moment can overwrite each other. Re-read and merge, or version each task. | 8.3 |
+| I-65 | A real "My tasks" page, and a Time tab per project. | 5.1 |
+| I-66 | Pick one spelling for "canceled" and "cancelled" across status labels and sentences, after a native review. | 5.22 |
 
 ## From design decisions
 
