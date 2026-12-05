@@ -8,6 +8,8 @@ import { ActivityPage } from "./Activity";
 import { ProjectActions } from "../ProjectActions";
 import { can } from "../../domain/roles";
 import { moduleOn } from "../../domain/projectActions";
+import { dataAge, refreshFromSalesforce, refreshSummary } from "../../domain/refresh";
+import { useData } from "../projectsData";
 import { workdaysBetween } from "../../engine/workdays";
 import type { PlanTask } from "../../engine/types";
 import { asText } from "../../lib/untrusted";
@@ -57,6 +59,14 @@ function ProjectPage({ d, reload, tab }: { d: Loaded; reload: () => Promise<void
   const off = (t: ProjectTab) => (t === "raid" || t === "raci" || t === "gantt") && !moduleOn(p, t);
   const tabs = (customer ? PROJECT_TABS.filter(([t]) => t !== "people" && t !== "gantt" && t !== "activity") : PROJECT_TABS).filter(([t]) => !off(t));
   const [advisor, setAdvisor] = useState(false);
+  // Bring the stored RAG and gaps up to date once when an editor opens the project, so the lists are not stale (I-63).
+  const pdata = useData();
+  useEffect(() => {
+    if (!editable || !s.store) return; let on = true;
+    refreshSummary(s.store, p.key, s.today).then((changed) => { if (changed && on) { void reload(); pdata.reload(); } }).catch(() => undefined);
+    return () => { on = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.key, editable, s.store]);
   const visibleTab: ProjectTab = (customer && (tab === "people" || tab === "gantt" || tab === "activity")) || off(tab) ? "overview" : tab;
   return (
     <>
@@ -118,6 +128,15 @@ function View({ d, reload }: { d: Loaded; reload: () => Promise<void> }) {
     try { await s.store.archive(`projects/${p.key}/nextsteps/${id}`); setMsg("Next step archived. Use Undo to bring it back."); await reload(); setUndo(id); }
     catch (e) { setMsg(`That next step could not be archived. ${e instanceof Error ? e.message : String(e)}`); }
   }
+  const pdata = useData();
+  const [refreshing, setRefreshing] = useState(false); const [refreshMsg, setRefreshMsg] = useState("");
+  async function refreshSf() {
+    if (!s.store || !s.mcp || refreshing) return;
+    setRefreshing(true); setRefreshMsg("");
+    try { await refreshFromSalesforce(s.store, s.mcp, p.key, s.today, new Date().toISOString(), s.userId ?? ""); await reload(); pdata.reload(); setRefreshMsg("Salesforce data refreshed. Your plan was not changed."); }
+    catch (e) { setRefreshMsg(`Salesforce data was not refreshed. ${e instanceof Error ? e.message : ""} Try again.`.replace("  ", " ")); }
+    finally { setRefreshing(false); }
+  }
   const [undo, setUndo] = useState("");
   async function restore() {
     if (!s.store || !undo) return;
@@ -136,6 +155,8 @@ function View({ d, reload }: { d: Loaded; reload: () => Promise<void> }) {
         <div className="card tile"><h2>Days to go-live</h2><p className="big">{Math.max(0, sum.daysToGoLive)}</p><p>Working days to the forecast.</p></div>
         <div className="card tile"><h2>Progress</h2><p className="big">{pct(sum.completion)}</p><p>{sum.tasksDone} of {sum.tasksTotal} tasks done. Phase: {asText(sum.phaseName)}.</p></div>
         <div className="card tile"><h2>Project RAG</h2><p><RagPill rag={sum.rag} /> {sum.ragOverride && <Badge tone="idle">Override</Badge>}</p>
+          <p className="muted">{dataAge(d.cache?.readAt as string | undefined, Date.now())} {s.mcp && <button type="button" className="link" disabled={refreshing} onClick={() => void refreshSf()}>Refresh</button>}</p>
+          {refreshMsg && <p role="status" className="muted">{refreshMsg}</p>}
           <p className="muted">Salesforce: {asText(p.sfStatus) || "Unknown"} {p.sfRag ? <RagPill rag={p.sfRag} /> : null}</p>
           <p>{sum.redCount} red, {sum.amberCount} amber tasks.</p>{sum.ragReasons.map((r, i) => <p className="muted" key={i}>{asText(r)}</p>)}</div>
       </section>

@@ -41,6 +41,10 @@ td.num { text-align: right; }
 .side nav a[aria-current="page"], .bottom a[aria-current="page"] { background: var(--accent-soft); color: var(--link); }
 .top { grid-column: 2; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-bottom: 1px solid var(--border); background: var(--surface); }
 .top-logo { display: none; }
+.topsearch { position: relative; flex: 1; max-width: 360px; margin: 0 16px; }
+.topsearch input { width: 100%; }
+.searchlist { position: absolute; left: 0; right: 0; top: 100%; z-index: 20; margin: 4px 0 0; padding: 4px 0; list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; max-height: 320px; overflow: auto; }
+.searchlist li { padding: 6px 12px; } .searchlist a { display: block; }
 .shell > main { grid-column: 2; }
 .bottom { display: none; }
 .logo svg { width: 160px; height: auto; display: block; }

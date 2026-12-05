@@ -129,6 +129,16 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     await p.waitForSelector("section[aria-labelledby=h-archp] >> text=AC-90001", { timeout: 8000 });
     await p.getByRole("button", { name: "Restore project AC-90001" }).click(); await p.waitForSelector("text=AC-90001 is back in Projects.", { timeout: 8000 });
     must(true, `${name}: a project can be archived and restored`);
+    // top bar search, data age, refresh
+    await p.evaluate(() => { location.hash = "#home"; }); await p.waitForSelector("input[aria-label='Search projects']", { state: "attached", timeout: 8000 });
+    if (await p.locator("input[aria-label='Search projects']").isVisible()) {
+      await p.getByLabel("Search projects").fill("AC-90001"); await p.locator("ul[aria-label='Search results'] a").first().click();
+      await p.waitForSelector("text=Modules on this project", { timeout: 8000 });
+      must(true, `${name}: the top bar search opens a project`);
+    }
+    await p.evaluate(() => { location.hash = "#project-AC-90001"; }); await p.waitForSelector("text=/Salesforce data was read/", { timeout: 8000 });
+    await p.getByRole("button", { name: "Refresh", exact: true }).click(); await p.waitForSelector("text=Salesforce data refreshed. Your plan was not changed.", { timeout: 8000 });
+    must(true, `${name}: Refresh reads Salesforce again and says so`);
     // roles: the admin confirms a role for a person who has opened the platform
     await p.evaluate(() => { location.hash = "#welcome"; }); await p.waitForSelector("text=Roles (admin)", { timeout: 8000 });
     await p.getByLabel("Role of Test Owner").selectOption("Manager"); await p.getByRole("row", { name: /Test Owner/ }).getByRole("button", { name: "Save" }).click();

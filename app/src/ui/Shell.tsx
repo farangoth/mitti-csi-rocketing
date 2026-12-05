@@ -4,6 +4,7 @@ import whiteLogo from "../../../assets/logos/mitti-bysc-white.svg?raw";
 import { useRoute } from "./router";
 import { useSession } from "./session";
 import { asText } from "../lib/untrusted";
+import { TopSearch } from "./TopSearch";
 import { StartProject } from "./pages/StartProject";
 import { Overview } from "./pages/Overview";
 import { Home } from "./pages/Home";
@@ -40,7 +41,7 @@ export function Shell(): ReactNode {
     <div className="shell">
       <a className="skip" href="#content" onClick={(e) => { e.preventDefault(); document.getElementById("content")?.focus(); }}>Skip to content</a>
       <aside className="side"><Logo />{!locked && <nav aria-label="Main">{links}</nav>}</aside>
-      <header className="top"><span className="top-logo"><Logo /></span>{!locked && <span className="who">{asText(s.name) || "Signed out"} · {s.role.role}</span>}</header>
+      <header className="top"><span className="top-logo"><Logo /></span>{!locked && <TopSearch />}{!locked && <span className="who">{asText(s.name) || "Signed out"} · {s.role.role}</span>}</header>
       <main id="content" tabIndex={-1}>
         {s.loading ? <p role="status" className="muted">Loading your session.</p> : (
           <>
