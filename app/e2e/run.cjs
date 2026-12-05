@@ -140,6 +140,15 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     await p.waitForSelector("section[aria-labelledby=h-archp] >> text=AC-90001", { timeout: 8000 });
     await p.getByRole("button", { name: "Restore project AC-90001" }).click(); await p.waitForSelector("text=AC-90001 is back in Projects.", { timeout: 8000 });
     must(true, `${name}: a project can be archived and restored`);
+    // theme switch
+    await p.evaluate(() => { location.hash = "#home"; }); await p.waitForSelector("[role=group][aria-label=Theme]", { timeout: 8000 });
+    await p.getByRole("button", { name: "Dark", exact: true }).click();
+    must(await p.evaluate(() => document.documentElement.getAttribute("data-theme")) === "dark", `${name}: the theme switch sets dark`);
+    await p.getByRole("button", { name: "Light", exact: true }).click();
+    must(await p.evaluate(() => document.documentElement.getAttribute("data-theme")) === "light", `${name}: the theme switch sets light`);
+    must(await p.evaluate(() => [...window.__docs.entries()].some(([k, v]) => /profile$/.test(k) && v.theme === "light")), `${name}: the theme is saved in the profile`);
+    await p.getByRole("button", { name: "System", exact: true }).click();
+    must(await p.evaluate(() => !document.documentElement.hasAttribute("data-theme")), `${name}: System removes the override`);
     // my tasks page, project time tab
     await p.evaluate(() => { location.hash = "#my-tasks"; }); await p.waitForSelector("h1:has-text('My tasks')", { timeout: 8000 });
     must(await p.locator("nav[aria-label='Main'] a, nav.bottom a").filter({ hasText: "My tasks" }).count() > 0, `${name}: My tasks is in the navigation`);

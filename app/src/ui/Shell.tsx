@@ -5,6 +5,7 @@ import { useRoute } from "./router";
 import { useSession } from "./session";
 import { asText } from "../lib/untrusted";
 import { TopSearch } from "./TopSearch";
+import { ThemeSwitch } from "./ThemeSwitch";
 import { StartProject } from "./pages/StartProject";
 import { Overview } from "./pages/Overview";
 import { Home, MyTasksPage } from "./pages/Home";
@@ -31,6 +32,8 @@ function Logo() {
 
 const NAV = [["home", "Home"], ["projects", "Projects"], ["my-tasks", "My tasks"], ["timesheet", "Timesheet"], ["team", "Team"], ["reports", "Reports"], ["templates", "Templates"], ["checks", "Build checks"]] as const;
 
+const initials = (n: string): string => (asText(n).split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?");
+
 export function Shell(): ReactNode {
   const route = useRoute(); const s = useSession(); const cm = useCustomerMode();
   const locked = cm !== null && route.name === "project" && route.key === cm; // navigation is off in customer view (2.6)
@@ -41,7 +44,7 @@ export function Shell(): ReactNode {
     <div className="shell">
       <a className="skip" href="#content" onClick={(e) => { e.preventDefault(); document.getElementById("content")?.focus(); }}>Skip to content</a>
       <aside className="side"><Logo />{!locked && <nav aria-label="Main">{links}</nav>}</aside>
-      <header className="top"><span className="top-logo"><Logo /></span>{!locked && <TopSearch />}{!locked && <span className="who">{asText(s.name) || "Signed out"} · {s.role.role}</span>}</header>
+      <header className="top"><span className="top-logo"><Logo /></span>{!locked && <TopSearch />}{!locked && <ThemeSwitch />}{!locked && <span className="who">{asText(s.name) || "Signed out"} · {s.role.role}</span>}{!locked && <span className="avatar" role="img" aria-label={`Signed in as ${asText(s.name) || "nobody"}`}>{initials(s.name)}</span>}</header>
       <main id="content" tabIndex={-1}>
         {s.loading ? <p role="status" className="muted">Loading your session.</p> : (
           <>
