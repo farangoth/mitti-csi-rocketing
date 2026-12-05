@@ -71,6 +71,15 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     await p.getByRole("button", { name: "Copy MAP" }).click(); await p.waitForSelector("textarea[aria-label='MAP text']");
     const map = await p.locator("textarea[aria-label='MAP text']").inputValue();
     must(/Mutual action plan/.test(map) && !/Waiting for site access|Paper checklists|Internal sync/.test(map), `${name}: MAP holds no internal data`);
+    // signals: suggest only, evidence shown, low hidden, accept applies
+    await p.evaluate(() => { location.hash = "#project-AC-90001"; }); await p.getByRole("button", { name: "Scan now" }).click(); await p.waitForSelector("text=IT has not approved site access", { timeout: 10000 });
+    must(await p.getByText("Show 1 low-confidence signal").isVisible(), `${name}: low-confidence signals are hidden by default`);
+    must(await p.getByText(/Open the source/).isVisible(), `${name}: signal shows its evidence and source link`);
+    must(!(await p.locator("body").innerText()).includes("No evidence"), `${name}: signal without usable evidence is dropped`);
+    await p.getByRole("button", { name: /Accept all high/ }).click(); await p.getByRole("button", { name: "Confirm and apply" }).click();
+    await p.waitForSelector("text=Confirm and apply", { state: "detached", timeout: 8000 }); await p.waitForTimeout(500);
+    await p.evaluate(() => { location.hash = "#raid-AC-90001"; }); await p.waitForSelector("text=IT has not approved site access", { timeout: 8000 });
+    must(true, `${name}: accepted signal became a RAID item`);
     // advisor: suggest only, nothing changes before Apply
     await p.evaluate(() => { location.hash = "#project-AC-90001"; }); await p.getByRole("button", { name: "Claude advisor" }).click();
     await p.getByRole("button", { name: "Ask Claude" }).click(); await p.waitForSelector("text=Shorten a task", { timeout: 10000 });
@@ -107,7 +116,7 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     for (const tab of ["Overview", "Plan", "RAID", "RACI"]) {
       await p.locator(".ptabs").getByRole("link", { name: tab, exact: true }).click(); await p.waitForTimeout(500);
       const text = await p.locator("body").innerText();
-      for (const bad of ["Internal context", "Paper checklists", "Waiting for site access", "Site access may slip", "Credits", "ARR", "Mitigation", "Effort", "Pat Example@", "Internal sync"]) must(!text.includes(bad), `${name}: customer ${tab} hides "${bad}"`);
+      for (const bad of ["Internal context", "Paper checklists", "Waiting for site access", "Site access may slip", "Credits", "ARR", "Mitigation", "Effort", "Pat Example@", "Internal sync", "IT has not approved site access", "Said by"]) must(!text.includes(bad), `${name}: customer ${tab} hides "${bad}"`);
       must((await p.locator("nav[aria-label='Main']").count()) === 0 && (await p.locator("nav[aria-label='Main, phone']").count()) === 0, `${name}: navigation is off in customer view (${tab})`);
     }
     await p.locator(".ptabs").getByRole("link", { name: "RAID", exact: true }).click(); await p.getByText("Public risk").waitFor({ timeout: 8000 }).catch(() => {}); must(await p.getByText("Public risk").isVisible() && !(await p.getByText("Site access may slip").count()), `${name}: only the shared RAID item shows`);

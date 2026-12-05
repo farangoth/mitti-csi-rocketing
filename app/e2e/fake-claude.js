@@ -8,6 +8,7 @@
     Onboarding_Contact__c: "003000000000001AAA", Customer_Pain_Points__c: "Paper checklists get lost.", Team_ARR__c: 12000, ...extra });
   const mcp = { callTool: async (server, tool, input) => {
     if (window.__sfDown) throw new Error("Connector unavailable");
+    if (tool === "search" && input.app === "gong") return { payload: { results: [{ document: { title: "Weekly call", url: "https://gong.example.com/call/111", updatedAt: "2026-12-08T10:00:00Z" }, snippets: ["We need site access sorted before build. IT has not approved it yet."] }] } };
     if (tool === "create_draft") { window.__drafts.push(input); return { payload: { id: "d1", viewUrl: "https://mail.example.com/draft/d1" } }; }
     if (tool === "getUserInfo") return { payload: { identity: { userId: "005000000000001AAA", displayName: "Test Owner", title: "Customer Onboarding Manager", email: "test.owner@example.com" }, manager: { identity: { displayName: "Test Manager" } } } };
     const q = input.q || "";
@@ -27,6 +28,13 @@
   const sample = async () => { throw { code: "upstream_error" }; };
   sample.json = async (prompt) => {
     window.__prompts.push(prompt);
+    if (prompt.includes("<sources>")) {
+      const k = /"key":"(AC-[0-9]+-T[0-9]+)"/.exec(prompt)?.[1];
+      return { signals: [
+        { op: "add_raid", fields: { type: "Risk", title: "IT has not approved site access", probability: 4, impact: 4 }, confidence: "high", score: 0.9, evidence: { source: "gong:111", date: "2026-12-08", speaker: "Customer lead", excerpt: "IT has not approved it yet." }, reason: "Said on the call." },
+        { op: "add_raid", fields: { type: "Issue", title: "Maybe later" }, confidence: "low", score: 0.2, evidence: { source: "gong:111", date: "2026-12-08", speaker: "Customer lead", excerpt: "Might be a problem." }, reason: "Implied." },
+        { op: "add_raid", fields: { type: "Risk", title: "No evidence" }, confidence: "high", score: 0.9, evidence: { source: "gong:999", excerpt: "x" }, reason: "Unknown source." }] };
+    }
     const key = /"key":"(AC-[0-9]+-T[0-9]+)"/.exec(prompt)?.[1];
     return { summary: "Two options \u2014 one is quicker.", assumptions: ["The customer confirms access."], missing: [], warnings: [],
       options: [{ title: "Shorten a task", tradeoff: "Less review time.", changes: [
