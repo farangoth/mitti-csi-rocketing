@@ -35,7 +35,7 @@ app/                       the code (you create it on day one)
 1. **Plan first.** For anything beyond a small fix, show a short plan and wait for approval.
 2. **Keep a visible checklist** for multi-step work.
 3. **Stay in scope.** Build what section 10.2 says for the day. Note other ideas; don't build them.
-4. **Never commit or push** without Clément reviewing the diff.
+4. **Commit and push automatically** to the session branch with clear messages. Clément reviews at the pull request stage. Never open a pull request, merge, or push to another branch without his go-ahead.
 5. **Never publish or republish the artifact** without Clément's go-ahead.
 6. **Say so immediately** when something fails or doesn't match the docs.
 7. Clément is a native French speaker. If any UI copy you write sounds unnatural, flag it.

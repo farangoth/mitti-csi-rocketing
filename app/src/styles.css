@@ -1,0 +1,23 @@
+@import "./tokens.css";
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 14px/20px var(--font-sans); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+main { max-width: 1440px; margin: 0 auto; padding: 24px 16px; }
+h1 { font: 600 28px/36px var(--font-sans); letter-spacing: -0.02em; margin: 0 0 4px; }
+h2 { font: 700 18px/26px var(--font-sans); margin: 0 0 8px; }
+.muted { color: var(--text-muted); font-size: 12px; line-height: 16px; }
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); margin-top: 24px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+.badge { display: inline-block; padding: 0 8px; border-radius: 999px; font-weight: 600; font-size: 12px; line-height: 20px; }
+.badge.ok { color: var(--positive-fg); background: var(--positive-bg); }
+.badge.warn { color: var(--warning-fg); background: var(--warning-bg); }
+.badge.err { color: var(--negative-fg); background: var(--negative-bg); }
+.badge.idle { color: var(--text-muted); background: var(--surface-2); }
+button { font: 600 14px/20px var(--font-sans); background: var(--primary); color: var(--on-primary); border: 0; border-radius: 6px; padding: 8px 12px; cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+dl { margin: 8px 0 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; }
+dt { color: var(--text-muted); } dd { margin: 0; overflow-wrap: anywhere; }
+code, .mono { font-family: var(--font-mono); font-size: 12px; }
+ul.tools { margin: 4px 0 12px; padding-left: 18px; }
+nav.tabs { display: flex; gap: 8px; margin-top: 16px; }
+nav.tabs a { color: var(--link); cursor: pointer; text-decoration: underline; }

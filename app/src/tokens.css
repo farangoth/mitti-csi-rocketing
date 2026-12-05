@@ -1,0 +1,41 @@
+/* Role tokens from docs 7.4, 7.11 (Shift UI wins), 7.12. Components use these, never raw hex. */
+:root {
+  --bg: #ffffff;
+  --surface: #f9f8f8;
+  --surface-2: #e9e7e7;
+  --border: #d9d6d6;
+  --text: #1c1714;
+  --text-muted: #666260;
+  --primary: #4a42c8;
+  --on-primary: #ffffff;
+  --link: #4a42c8;
+  --focus: #1c1714; /* Shift UI neutral focus ring, 3 px (7.11) */
+  --brand-spark: #ffc800;
+  --accent-soft: #ffe8b0;
+  --positive-fg: #257c42; --positive-bg: #f2faf4;
+  --warning-fg: #844c08;  --warning-bg: #fdf8f0;
+  --negative-fg: #8e1608; --negative-bg: #fdf3f0;
+  --font-sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1c1714; --surface: #2a221e; --surface-2: #454140; --border: #454140;
+    --text: #ffffff; --text-muted: #bcb8b8; --link: #a49ee8; --focus: #ffffff;
+    --accent-soft: #4a2804;
+    --positive-fg: #a5d4b4; --positive-bg: #144524;
+    --warning-fg: #f0c880;  --warning-bg: #643804;
+    --negative-fg: #f2b0a0; --negative-bg: #701106;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1c1714; --surface: #2a221e; --surface-2: #454140; --border: #454140;
+  --text: #ffffff; --text-muted: #bcb8b8; --link: #a49ee8; --focus: #ffffff;
+  --accent-soft: #4a2804;
+  --positive-fg: #a5d4b4; --positive-bg: #144524;
+  --warning-fg: #f0c880;  --warning-bg: #643804;
+  --negative-fg: #f2b0a0; --negative-bg: #701106;
+  color-scheme: dark;
+}
