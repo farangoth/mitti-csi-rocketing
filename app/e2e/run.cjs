@@ -75,6 +75,12 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     await p.getByRole("button", { name: "Copy MAP" }).click(); await p.waitForSelector("textarea[aria-label='MAP text']");
     const map = await p.locator("textarea[aria-label='MAP text']").inputValue();
     must(/Mutual action plan/.test(map) && !/Waiting for site access|Paper checklists|Internal sync/.test(map), `${name}: MAP holds no internal data`);
+    // team: workload is shown and not capped; unassigned requests are listed
+    await p.evaluate(() => { location.hash = "#team"; }); await p.waitForSelector("text=Unassigned AC Requests", { timeout: 8000 });
+    await p.waitForSelector("table.plan", { timeout: 8000 });
+    must(await p.getByRole("rowheader", { name: /Test Owner|Unknown/ }).first().isVisible(), `${name}: team lists the project owner`);
+    must(/%/.test(await p.locator("table.plan tbody").innerText()), `${name}: team shows load as a percentage`);
+    await p.screenshot({ path: `${out}/team-${name}.png`, fullPage: true });
     // cards: each degrades alone
     await p.evaluate(() => { location.hash = "#project-AC-90001"; });
     await p.waitForSelector("text=Open in Gong", { timeout: 8000 });

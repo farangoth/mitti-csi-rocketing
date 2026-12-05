@@ -93,3 +93,5 @@ table.plan td:first-child { min-width: 300px; } table.plan input.cell.text { tex
 .advisor-option { border-top: 1px solid var(--border); padding-top: 8px; margin-top: 12px; }
 .advisor-changes { list-style: none; padding: 0; display: grid; gap: 10px; }
 .advisor-changes li { border: 1px solid var(--border); border-radius: 8px; padding: 8px; display: grid; gap: 4px; justify-items: start; }
+.tablewrap { overflow-x: auto; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

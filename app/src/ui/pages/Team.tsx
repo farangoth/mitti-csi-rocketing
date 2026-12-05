@@ -1,0 +1,64 @@
+import { useEffect, useMemo, useState } from "react";
+import { useSession } from "../session";
+import { useData } from "../projectsData";
+import { can } from "../../domain/roles";
+import { listLive } from "../../engine/store";
+import type { PlanTask } from "../../engine/types";
+import { sfQuery } from "../../domain/sfClient";
+import { peopleRows, toUnassigned, UNASSIGNED_QUERY, WEEK_CAPACITY, type Unassigned } from "../../domain/team";
+import { Badge, Banner, Empty, Loading, fmtDate } from "../components";
+import { asText, safeHttpsUrl } from "../../lib/untrusted";
+
+/** Team, 5.19: people, workload for the next four weeks (not capped at 100 percent), and AC Requests with no owner. Managers and admins only. */
+export function Team() {
+  const s = useSession(); const data = useData();
+  const allowed = can(s.role.role, "seeTeam", { admin: s.isAdmin });
+  const [tasks, setTasks] = useState<Map<string, PlanTask[]> | null>(null);
+  const [un, setUn] = useState<Unassigned[] | null>(null);
+  const [unErr, setUnErr] = useState("");
+  const [region, setRegion] = useState("");
+  useEffect(() => {
+    if (!allowed || !s.store || !data.rows) return;
+    let on = true;
+    (async () => {
+      const m = new Map<string, PlanTask[]>();
+      for (const p of data.rows!) { try { m.set(p.key, (await listLive(s.store!, `projects/${p.key}/tasks`)).map((d) => d.data as unknown as PlanTask)); } catch { m.set(p.key, []); } }
+      if (on) setTasks(m);
+    })();
+    return () => { on = false; };
+  }, [allowed, s.store, data.rows]);
+  useEffect(() => {
+    if (!allowed) return;
+    if (!s.mcp) { setUn([]); setUnErr("Salesforce is not available, so unassigned AC Requests cannot be listed."); return; }
+    let on = true;
+    sfQuery(s.mcp, UNASSIGNED_QUERY).then((r) => on && setUn(r.map(toUnassigned).filter((x): x is Unassigned => x !== null))).catch((e) => { if (on) { setUn([]); setUnErr(e instanceof Error ? e.message : String(e)); } });
+    return () => { on = false; };
+  }, [allowed, s.mcp]);
+
+  const people = useMemo(() => (data.rows && tasks ? peopleRows(data.rows, tasks, s.today) : null), [data.rows, tasks, s.today]);
+  if (!allowed) return <><h1>Team</h1><Empty title="The Team view is for managers and admins.">Ask an admin to confirm your role on the Welcome page if you manage a CS&amp;I team.</Empty></>;
+  const regions = [...new Set((un ?? []).map((u) => u.region).filter(Boolean))].sort();
+  const shown = (un ?? []).filter((u) => !region || u.region === region);
+  return (
+    <>
+      <h1>Team</h1>
+      <p className="muted">Workload is the planned Mitti hours in the next four weeks, against {WEEK_CAPACITY} hours a week. It is not capped at 100 percent.</p>
+      <section className="card" aria-labelledby="h-people"><h2 id="h-people">People</h2>
+        {data.rowsError && <Banner tone="err">{data.rowsError}</Banner>}
+        {!people ? <Loading what="the team" /> : people.length === 0 ? <Empty title="No active projects yet.">People appear here once they own a started project.</Empty> : (
+          <div className="tablewrap"><table className="plan"><caption className="sr-only">Team workload</caption>
+            <thead><tr><th scope="col">Person</th><th scope="col">Active projects</th><th scope="col">Off track</th><th scope="col">Tasks due this week</th><th scope="col">Hours, next 4 weeks</th><th scope="col">Load</th></tr></thead>
+            <tbody>{people.map((p) => <tr key={p.ownerId}><th scope="row">{asText(p.name)}</th><td>{p.active}</td><td>{p.red}</td><td>{p.dueThisWeek}</td><td>{p.hours}</td><td><Badge tone={p.pct > 100 ? "err" : p.pct >= 80 ? "warn" : "ok"}>{p.pct}% {p.pct > 100 ? "over capacity" : p.pct >= 80 ? "nearly full" : "has room"}</Badge></td></tr>)}</tbody></table></div>
+        )}
+      </section>
+      <section className="card" aria-labelledby="h-un"><h2 id="h-un">Unassigned AC Requests{un ? ` (${shown.length})` : ""}</h2>
+        {regions.length > 1 && <label>Region<select value={region} onChange={(e) => setRegion(e.target.value)}><option value="">All regions</option>{regions.map((r) => <option key={r} value={r}>{asText(r)}</option>)}</select></label>}
+        {unErr && <Banner tone="err">{unErr}</Banner>}
+        {!un ? <Loading what="unassigned requests" /> : shown.length === 0 && !unErr ? <Empty title="No unassigned AC Requests.">Requests with no owner appear here, with a link to Salesforce.</Empty> : (
+          <ul>{shown.map((u) => <li key={u.id}>{safeHttpsUrl(u.url) ? <a href={safeHttpsUrl(u.url)!} target="_blank" rel="noopener noreferrer">{asText(u.key)}</a> : asText(u.key)} · {asText(u.account)} · {asText(u.type)} · {asText(u.status)}{u.region ? ` · ${asText(u.region)}` : ""}{u.target ? ` · target ${fmtDate(u.target)}` : ""}</li>)}</ul>
+        )}
+      </section>
+      <p><a href="#projects">Open the projects list</a> to filter by region.</p>
+    </>
+  );
+}
