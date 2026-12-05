@@ -175,6 +175,8 @@ The platform never writes to Salesforce in the MVP (P1). Section 4 covers each c
 
 ## 3.4 Salesforce to setup form mapping
 
+**Request number format.** Salesforce writes the request name as `AC -17470` (a space before the hyphen). The platform key is `AC-17470`: the mapper strips the space. Salesforce RAG values carry an emoji (for example `🟢 On Track`); the mapper strips it before matching (On Track, At Risk, Blocked).
+
 Badges in the setup form: **SF** (from Salesforce), **Edited**, **Missing** (empty in Salesforce, needs input).
 
 | Setup field | Salesforce source | Fallback |

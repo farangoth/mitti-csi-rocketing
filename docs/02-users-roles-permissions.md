@@ -118,7 +118,7 @@ If the AC Request owner changes in Salesforce, the platform shows a banner: "Own
 ## 2.4 Identity and matching to Salesforce
 
 - The platform knows who is viewing through claude.ai (artifact `user` capability, with email).
-- **"My projects"** and default filters match the viewer's email to the AC Request owner's email in Salesforce. (FB-1008, FB-1039)
+- **"My projects"** and default filters match the viewer's **Salesforce user id** (from `getUserInfo`) to the AC Request owner id (`OwnerId`). Email does not work: the artifact `user` email can differ from the Salesforce email (checked 2026-12-05: different domains), and may be not shared. (FB-1008, FB-1039)
 - **Region** comes from the AC Request's Level 2 Region, not from the person. Managers can cover several regions. (FB-1001, FB-1023)
 - **Active users only.** People inactive in Salesforce don't appear in pickers or the team list. Their past work stays visible with an "inactive" label. (FB-1021, FB-1022)
 
@@ -147,6 +147,7 @@ Roles are kept in the platform's database and managed by the admin in Settings.
 - COM, CSE, CDA, and Internal viewer apply straight away.
 - **Manager** needs the admin's confirmation, because it unlocks manual project creation and other people's time. Until then, the person works as a COM, CSE, or viewer.
 - The admin can change any role in Settings.
+- **Where the role is stored (Monday build).** Resolution order: admin-set `roles/{userId}` first, then the person's own confirmation in the private `data/users/{userId}/profile`, then detection from the Salesforce title. A person who says "This isn't right" on first visit saves their choice to their private profile only. Only the admin can change the shared `roles/{userId}` document.
 
 ## 2.5b First visit
 

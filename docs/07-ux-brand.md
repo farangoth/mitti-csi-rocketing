@@ -42,9 +42,9 @@
 
 | Use | Font | Size / line height |
 |---|---|---|
-| Page title | Funnel Display Bold | 28 / 36 |
+| Page title | Funnel Display Bold (D41) | 28 / 36 |
 | Big numbers (days to go-live, completion) | Funnel Display Bold | 32 / 40 |
-| Section title | Geist Bold | 18 / 26 |
+| Section title | Funnel Display Bold (D41 trial) | 18 / 26 |
 | Subheading, table header | Geist SemiBold | 14 / 20 |
 | Body, table cells | Geist Regular | 14 / 20 |
 | Small, metadata | Geist Regular | 12 / 16 |

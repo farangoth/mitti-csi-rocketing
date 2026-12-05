@@ -45,8 +45,9 @@ Libraries are bundled by Vite into the app's own files. The only external resour
 
 | Path | Read | Write |
 |---|---|---|
-| `projects/**`, `time/**`, `templates/**`, `catalogues/**` | Any signed-in org viewer | Contributors (app checks role) |
-| `roles/**`, `settings/platform` | Any signed-in org viewer | Owner only (the admin) |
+| `projects/**`, `time/**`, `catalogues/**` | Any signed-in org viewer | Contributors (app checks role) |
+| `roles/**`, `settings/**`, `templates/**` | Any signed-in org viewer | Owner only (the admin). Declared as db rules; `templates/**` is owner only so only the admin seeds and publishes templates. |
+| `data/users/{id}/profile` | That person only (private even from the owner) | That person. Holds their confirmed role, saved filter views, and first-visit flag. |
 | `cache/salesforce/**` | Any signed-in org viewer | Contributors |
 | `reports/**` | Any signed-in org viewer | Contributors (app checks: personal reports by their owner, published reports by managers) |
 | `data/users/{id}/**` | That user only | That user only |
