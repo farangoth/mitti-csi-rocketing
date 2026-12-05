@@ -1,0 +1,25 @@
+/* TEST ONLY. A stand-in for window.claude with invented data (D13). Never bundled into the artifact. */
+(() => {
+  const docs = new Map();
+  const req = (id, name, extra = {}) => ({ Id: id, Name: name, Account__c: "001000000000001AAA", Account__r: { Name: "Example Foods" }, Team__c: "a4q000000000001AAA", Team__r: { Name: "Example Foods Team", Trumpet_Pod_Edit_URL__c: "https://example.com/pod", DA_Level_2_Region__c: "UKIMEA" },
+    Opportunity__c: "006000000000001AAA", Opportunity__r: { Name: "Example opp", Onboarding_Effort_Category__c: "Standard", Region_Level_2__c: "UKIMEA", Region__c: "EMEA" },
+    OwnerId: "005000000000001AAA", Owner: { Name: "Test Owner", Email: "test.owner@example.com" }, Request_Type__c: "Onboarding", Onboarding_Pathway__c: "1:1 Onboarding", Status__c: "Working", RAG_Status__c: "🟢 On Track",
+    Onboarding_Start_Date__c: "2026-12-07", Target_Launch_Date__c: "2027-03-12", LaunchPlan__c: "Full Roll Out", Use_Case__c: "Kitchen checks", CSMDetails_Features_utilisation__c: "Inspections, actions and analytics",
+    Onboarding_Contact__c: "003000000000001AAA", Customer_Pain_Points__c: "Paper checklists get lost.", Team_ARR__c: 12000, ...extra });
+  const mcp = { callTool: async (server, tool, input) => {
+    if (window.__sfDown) throw new Error("Connector unavailable");
+    if (tool === "getUserInfo") return { payload: { identity: { userId: "005000000000001AAA", displayName: "Test Owner", title: "Customer Onboarding Manager", email: "test.owner@example.com" }, manager: { identity: { displayName: "Test Manager" } } } };
+    const q = input.q || "";
+    if (/FROM Contact/.test(q)) return { payload: JSON.stringify({ totalSize: 1, done: true, records: [{ Id: "003000000000001AAA", Name: "Sam Example", Email: "sam@example.com", Title: "Operations lead" }] }) };
+    if (/LIMIT 1/.test(q)) return { payload: { totalSize: 1, done: true, records: [req("a1B000000000001AAA", "AC -90001")] } };
+    return { payload: { totalSize: 2, done: true, records: [req("a1B000000000001AAA", "AC -90001"), req("a1B000000000002AAA", "AC -90002", { Account__r: { Name: "Sample Logistics" } })] } };
+  } };
+  const snap = (v, id) => ({ id, exists: v !== undefined, data: () => v });
+  const db = { doc: (p) => ({ get: async () => snap(docs.get(p), p.split("/").pop()), set: async (v) => { docs.set(p, JSON.parse(JSON.stringify(v))); } }),
+    collection: (c) => ({ doc: (id) => db.doc(c + "/" + id), get: async () => ({ docs: [...docs.entries()].filter(([p]) => p.startsWith(c + "/") && p.split("/").length === c.split("/").length + 1).map(([p, v]) => snap(v, p.split("/").pop())) }) }) };
+  const user = { id: async () => "user-1", isOwner: async () => true, me: async () => ({ name: "Test Owner", email: "test.owner@example.com" }) };
+  window.__saved = [];
+  const downloads = { save: async (f) => { window.__saved.push(f); } };
+  window.__docs = docs;
+  window.claude = { use: async (n) => ({ db, user, mcp, downloads })[n] ?? null };
+})();

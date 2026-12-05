@@ -71,3 +71,4 @@ input:not([type]), input[type="text"] { width: 100%; font: 400 14px/20px var(--f
 .tl-bar { position: absolute; top: 0; bottom: 0; background: var(--primary); border-radius: 4px; min-width: 4px; }
 .tl-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--negative-fg); }
 progress { width: 100%; max-width: 360px; }
+.actions { align-self: end; }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSession } from "../session";
+import { useData } from "../projectsData";
 import { go } from "../router";
 import { loadRequest } from "../../domain/sfClient";
 import type { Contact } from "../../domain/sfClient";
@@ -36,7 +37,7 @@ export function StartProject({ sfId }: { sfId: string }) {
 }
 
 function Form({ draft, contacts, contactError }: { draft: Draft; contacts: Contact[]; contactError?: string }) {
-  const s = useSession();
+  const s = useSession(); const data = useData();
   const blocked = draft.type !== "Onboarding" ? `${draft.type} requests are not planned in this version. Only Onboarding requests can start a project (D22).` : draft.notPlanned ?? "";
   const [tier, setTier] = useState<Tier | "">(draft.tier.value ?? "");
   const [start, setStart] = useState(draft.startDate.value ?? s.today);
@@ -86,6 +87,7 @@ function Form({ draft, contacts, contactError }: { draft: Draft; contacts: Conta
         draft, setup, plan: result.plan, contacts, template: { id: templatePair.t.id, version: templatePair.t.version, source: templatePair.source },
         user: { id: s.userId, name: s.name }, today: s.today, now: new Date().toISOString(), regionL2: draft.regionL2.value ?? "", regionL1: draft.regionL1.value ?? "", templatesPlanned: TIER_ALLOWANCE[setup.tier].templates,
       }, (d, t) => setProgress([d, t]));
+      data.reload();
       go({ name: "project", key: draft.key });
     } catch (e) { setProgress(null); setErr(`The project was not created. ${e instanceof Error ? e.message : String(e)} Nothing is shown in the Projects list until every part is saved, so it is safe to try again.`); }
   }

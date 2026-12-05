@@ -49,7 +49,7 @@ export function Projects() {
         <p>{countActive(f) > 0 && <button type="button" onClick={() => update({ ...EMPTY_FILTERS, mine: f.mine, includeClosed: f.includeClosed })}>Clear filters</button>} <button type="button" onClick={() => void exportCsv()} disabled={shown.length === 0}>Export CSV</button></p>
         <div className="form">
           <label>Save this view as<input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} /></label>
-          <label>&nbsp;<button type="button" onClick={() => { try { void persist(saveFilter(list, name, f)); setName(""); setMsg("View saved."); } catch (e) { setMsg(e instanceof Error ? e.message : String(e)); } }}>Save view</button></label>
+          <div className="actions"><button type="button" onClick={() => { try { void persist(saveFilter(list, name, f)); setName(""); setMsg("View saved."); } catch (e) { setMsg(e instanceof Error ? e.message : String(e)); } }}>Save view</button></div>
           {list.length > 0 && <label>Saved views<select value="" onChange={(e) => { const v = list.find((x) => x.name === e.target.value); if (v) update(v.filters); }}><option value="">Choose a view</option>{list.map((v) => <option key={v.name}>{asText(v.name)}</option>)}</select></label>}
         </div>
         {msg && <p role="status">{msg}</p>}

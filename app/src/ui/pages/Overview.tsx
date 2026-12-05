@@ -90,7 +90,7 @@ function View({ d, reload }: { d: Loaded; reload: () => Promise<void> }) {
           <label>Next step<input value={text} onChange={(e) => setText(e.target.value)} maxLength={300} /></label>
           <label>Owner<input value={owner} onChange={(e) => setOwner(e.target.value)} maxLength={80} /></label>
           <label>Due<input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></label>
-          <label>&nbsp;<button type="button" onClick={add}>Add next step</button></label>
+          <div className="actions"><button type="button" onClick={add}>Add next step</button></div>
         </div>}
         {msg && <p role="status">{msg} {undo && <button type="button" className="link" onClick={restore}>Undo</button>}</p>}
       </section>
@@ -117,7 +117,6 @@ function View({ d, reload }: { d: Loaded; reload: () => Promise<void> }) {
       <section className="card" aria-labelledby="h-scope">
         <h2 id="h-scope">Scope</h2>
         <p>Templates planned: {meter.templatesPlanned}. Add-ons: {meter.addOns.length ? meter.addOns.map(asText).join(", ") : "none"}. Credits used: {meter.credits}.</p>
-        <progress max={Math.max(1, meter.templatesPlanned)} value={Math.min(meter.templatesPlanned, meter.templatesPlanned)} aria-label="Templates planned" />
       </section>
 
       <section className="card" aria-labelledby="h-ctx">

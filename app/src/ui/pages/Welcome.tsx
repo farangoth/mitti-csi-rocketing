@@ -31,7 +31,7 @@ export function Welcome() {
         <h2 id="h-role">Your role</h2>
         <p>{s.role.pendingConfirmation ? "We could not match your Salesforce title, so we start you as" : "From your Salesforce title we think you are"} <strong>{s.role.role}</strong>.</p>
         {!fixing ? <p><button type="button" onClick={() => void finish()}>This is right</button> <button type="button" onClick={() => setFixing(true)}>This isn't right</button></p>
-          : <div className="form"><label>Your role<select value={role} onChange={(e) => setRole(e.target.value as Role)}>{ROLES.map((r) => <option key={r}>{r}</option>)}</select></label><label>&nbsp;<button type="button" onClick={() => void finish(role)}>Save my role</button></label></div>}
+          : <div className="form"><label>Your role<select value={role} onChange={(e) => setRole(e.target.value as Role)}>{ROLES.map((r) => <option key={r}>{r}</option>)}</select></label><div className="actions"><button type="button" onClick={() => void finish(role)}>Save my role</button></div></div>}
         {msg && <Banner tone="err">{msg}</Banner>}
       </section>
     </>
