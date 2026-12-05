@@ -51,6 +51,10 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     await p.getByLabel("Link address").fill("https://docs.example.com/plan-secret-doc"); await p.getByLabel("Link name").fill("Site access form"); await p.getByRole("button", { name: "Add link" }).click(); await p.waitForSelector("text=Link added.", { timeout: 8000 });
     must((await p.locator("a[href='https://docs.example.com/plan-secret-doc'][rel*=noopener]").count()) === 1, `${name}: a link is added as a safe https link`);
     await p.getByRole("button", { name: "Archive link Site access form" }).click(); await p.waitForSelector("text=Link archived."); await p.locator("section[aria-labelledby^=h-ln-]").getByRole("button", { name: "Undo" }).click(); await p.waitForSelector("text=Link restored.");
+    await p.getByLabel("Deliverable link").fill("http://insecure.example.com"); await p.getByRole("button", { name: "Save task card" }).click(); await p.waitForSelector("text=/deliverable link was not saved/", { timeout: 8000 });
+    await p.getByLabel("Description", { exact: true }).fill("Confirm site access with the customer."); await p.getByLabel("Deliverable link").fill("https://docs.example.com/deliverable"); await p.getByRole("button", { name: "Save task card" }).click();
+    await p.waitForFunction(() => document.querySelector("a[href='https://docs.example.com/deliverable']") === null && [...document.querySelectorAll("textarea")].some((t) => t.value === "Confirm site access with the customer.") && ![...document.querySelectorAll("button")].some((b) => b.textContent === "Save task card" && !b.disabled), null, { timeout: 8000 });
+    must(true, `${name}: the task card saves a description and an https link, and refuses http`);
     must(await p.getByText("Your logged hours").isVisible(), `${name}: drawer shows your logged hours`);
     await p.getByRole("button", { name: "Close", exact: true }).click();
     await p.getByRole("button", { name: "Board", exact: true }).click(); await p.waitForSelector("[data-column='Blocked']");
@@ -129,6 +133,11 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     await p.waitForSelector("section[aria-labelledby=h-archp] >> text=AC-90001", { timeout: 8000 });
     await p.getByRole("button", { name: "Restore project AC-90001" }).click(); await p.waitForSelector("text=AC-90001 is back in Projects.", { timeout: 8000 });
     must(true, `${name}: a project can be archived and restored`);
+    // my tasks page, project time tab
+    await p.evaluate(() => { location.hash = "#my-tasks"; }); await p.waitForSelector("h1:has-text('My tasks')", { timeout: 8000 });
+    must(await p.locator("nav[aria-label='Main'] a, nav.bottom a").filter({ hasText: "My tasks" }).count() > 0, `${name}: My tasks is in the navigation`);
+    await p.evaluate(() => { location.hash = "#time-AC-90001"; }); await p.waitForSelector("text=Your time on this project", { timeout: 8000 });
+    must(true, `${name}: the project Time tab opens`);
     // top bar search, data age, refresh
     await p.evaluate(() => { location.hash = "#home"; }); await p.waitForSelector("input[aria-label='Search projects']", { state: "attached", timeout: 8000 });
     if (await p.locator("input[aria-label='Search projects']").isVisible()) {

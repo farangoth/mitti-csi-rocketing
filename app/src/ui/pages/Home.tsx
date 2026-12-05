@@ -53,7 +53,7 @@ export function Home() {
 }
 
 /** Read only for now: changing a task status arrives with the Plan tab (Tuesday). */
-function MyTasks({ keys }: { keys: string[] }) {
+export function MyTasks({ keys, limit = 8 }: { keys: string[]; limit?: number }) {
   const s = useSession(); const data = useData();
   const [tasks, setTasks] = useState<(PlanTask & { projectKey: string })[] | null>(null);
   const [err, setErr] = useState("");
@@ -77,7 +77,7 @@ function MyTasks({ keys }: { keys: string[] }) {
       if (!s.store || keys.length === 0) { setTasks([]); return; }
       try {
         const all = await Promise.all(keys.map(async (k) => (await listLive(s.store!, `projects/${k}/tasks`)).map((x) => ({ ...(x.data as unknown as PlanTask), projectKey: k }))));
-        if (live) setTasks(all.flat().filter((t) => t.owner === myTeam && t.status !== "Done" && t.status !== "Cancelled" && t.kind !== "milestone").sort((a, b) => a.end.localeCompare(b.end)).slice(0, 8));
+        if (live) setTasks(all.flat().filter((t) => t.owner === myTeam && t.status !== "Done" && t.status !== "Cancelled" && t.kind !== "milestone").sort((a, b) => a.end.localeCompare(b.end)).slice(0, limit));
       } catch (e) { if (live) { setTasks([]); setErr(`Tasks could not be read. ${e instanceof Error ? e.message : String(e)}`); } }
     })();
     return () => { live = false; };
@@ -89,7 +89,15 @@ function MyTasks({ keys }: { keys: string[] }) {
       {err && <Banner>{err}</Banner>}
       {note && <p role="status">{note}</p>}
       {tasks === null ? <Loading what="your tasks" /> : tasks.length === 0 ? <Empty title="No open tasks.">Your next Mitti tasks from your open projects appear here, soonest first.</Empty>
-        : <><ul>{tasks.map((t) => <li key={t.key}><a href={`#project-${t.projectKey}`}>{asText(t.projectKey)}</a> {asText(t.title)} <span className="muted">· due {fmtShort(t.end)}</span> {isOverdue(t, s.today) && <Badge tone="err">Overdue</Badge>} {t.status !== "In progress" && <button type="button" className="link" aria-label={`Start ${t.title}`} onClick={() => void mark(t, "In progress")}>Start</button>} <button type="button" className="link" aria-label={`Mark ${t.title} done`} onClick={() => void mark(t, "Done")}>Mark done</button></li>)}</ul><p className="muted">Showing your next {tasks.length}. Use the Plan tab for blocked or cancelled tasks, which need a reason.</p></>}
+        : <><ul>{tasks.map((t) => <li key={t.key}><a href={`#project-${t.projectKey}`}>{asText(t.projectKey)}</a> {asText(t.title)} <span className="muted">· due {fmtShort(t.end)}</span> {isOverdue(t, s.today) && <Badge tone="err">Overdue</Badge>} {t.status !== "In progress" && <button type="button" className="link" aria-label={`Start ${t.title}`} onClick={() => void mark(t, "In progress")}>Start</button>} <button type="button" className="link" aria-label={`Mark ${t.title} done`} onClick={() => void mark(t, "Done")}>Mark done</button></li>)}</ul><p className="muted">Showing your next {tasks.length}. {limit <= 8 && <><a href="#my-tasks">See all my tasks</a>. </>}Use the Plan tab for blocked or cancelled tasks, which need a reason.</p></>}
     </section>
   );
+}
+
+/** My tasks page, 5.1: every open task for your team across your open projects, soonest first. */
+export function MyTasksPage() {
+  const s = useSession(); const d = useData();
+  if (s.loading || d.rows === null) return <><h1>My tasks</h1><Loading what="your tasks" /></>;
+  const mine = d.rows.filter((r) => !r.archived && r.ownerId === s.sf?.id && r.status !== "Closed" && r.status !== "Cancelled");
+  return <><h1>My tasks</h1><p className="muted">Open tasks for your team in the projects you own. Projects you do not own are in the Projects list.</p><MyTasks keys={mine.map((m) => m.key)} limit={500} /></>;
 }

@@ -19,6 +19,7 @@ import { GanttPage } from "./Gantt";
 import { RaidPage } from "./Raid";
 import { RaciPage } from "./Raci";
 import { PeoplePage } from "./People";
+import { TimePage } from "./Time";
 import { CustomerPage } from "./Customer";
 import { Advisor } from "../Advisor";
 import { Exports } from "../Exports";
@@ -56,8 +57,8 @@ function ProjectPage({ d, reload, tab }: { d: Loaded; reload: () => Promise<void
   const customer = mode === p.key;
   useEffect(() => () => setCustomerMode(null), [p.key]); // leaving the project turns the mode off (5.13)
   const editable = can(s.role.role, "editPlan", { own: p.ownerId === s.sf?.id, admin: s.isAdmin });
-  const off = (t: ProjectTab) => (t === "raid" || t === "raci" || t === "gantt") && !moduleOn(p, t);
-  const tabs = (customer ? PROJECT_TABS.filter(([t]) => t !== "people" && t !== "gantt" && t !== "activity") : PROJECT_TABS).filter(([t]) => !off(t));
+  const off = (t: ProjectTab) => ((t === "raid" || t === "raci" || t === "gantt") && !moduleOn(p, t)) || (t === "time" && !moduleOn(p, "timesheet"));
+  const tabs = (customer ? PROJECT_TABS.filter(([t]) => t !== "people" && t !== "gantt" && t !== "time" && t !== "activity") : PROJECT_TABS).filter(([t]) => !off(t));
   const [advisor, setAdvisor] = useState(false);
   // Bring the stored RAG and gaps up to date once when an editor opens the project, so the lists are not stale (I-63).
   const pdata = useData();
@@ -67,7 +68,7 @@ function ProjectPage({ d, reload, tab }: { d: Loaded; reload: () => Promise<void
     return () => { on = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.key, editable, s.store]);
-  const visibleTab: ProjectTab = (customer && (tab === "people" || tab === "gantt" || tab === "activity")) || off(tab) ? "overview" : tab;
+  const visibleTab: ProjectTab = (customer && (tab === "people" || tab === "gantt" || tab === "time" || tab === "activity")) || off(tab) ? "overview" : tab;
   return (
     <>
       {customer && <div className="customer-banner" role="status">Customer view is on. Internal information is hidden.</div>}
@@ -89,6 +90,7 @@ function ProjectPage({ d, reload, tab }: { d: Loaded; reload: () => Promise<void
           {visibleTab === "raid" && <RaidPage d={d} reload={reload} editable={editable} />}
           {visibleTab === "raci" && <RaciPage d={d} reload={reload} editable={editable} />}
           {visibleTab === "people" && <PeoplePage d={d} reload={reload} editable={editable} />}
+          {visibleTab === "time" && <TimePage d={d} />}
           {visibleTab === "activity" && <ActivityPage d={d} />}
         </>
       )}

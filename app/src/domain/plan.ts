@@ -1,5 +1,6 @@
 import { delay, readyStatus, schedule, keyDate, completionRate, type SchedInput } from "../engine/scheduler";
 import type { KeyDate, PlanTask, TaskStatus } from "../engine/types";
+import { checkLink } from "./attachments";
 import { parseDate, workdaysBetween, type ISODate } from "../engine/workdays";
 
 /** Changing the plan, 5.7 and 5.8. Pure: it returns new tasks and never touches the database. */
@@ -7,6 +8,7 @@ export class PlanError extends Error {}
 
 export interface PlanChange {
   status?: TaskStatus; reason?: string; owner?: PlanTask["owner"]; title?: string;
+  description?: string; deliverableUrl?: string; collateralUrl?: string;
   duration?: number; earliestStart?: ISODate | null; end?: ISODate; predecessors?: string[]; actualEnd?: ISODate;
 }
 export interface Applied { tasks: PlanTask[]; changed: PlanTask[]; before: PlanTask[] }
@@ -21,6 +23,13 @@ export function applyChange(all: PlanTask[], key: string, c: PlanChange, ctx: { 
 
   if (c.title !== undefined) { const t = c.title.trim(); if (!t) throw new PlanError("A task needs a title."); next.title = t.slice(0, 200); }
   if (c.owner !== undefined) next.owner = c.owner;
+  if (c.description !== undefined) { const t = c.description.trim(); if (t.length > 2000) throw new PlanError("The description is over 2,000 characters. Shorten it."); if (t) next.description = t; else delete next.description; }
+  for (const [field, label] of [["deliverableUrl", "deliverable"], ["collateralUrl", "collateral"]] as const) {
+    const raw = c[field]; if (raw === undefined) continue;
+    if (!raw.trim()) { delete next[field]; continue; }
+    const r = checkLink(raw, ""); if (!r.ok) throw new PlanError(`The ${label} link was not saved. ${r.error}`);
+    next[field] = r.url;
+  }
   if (c.duration !== undefined) {
     if (!Number.isInteger(c.duration) || c.duration < (cur.kind === "milestone" ? 0 : 1) || c.duration > 260) throw new PlanError("Duration is a whole number of working days, from 1 to 260.");
     next.duration = cur.kind === "milestone" ? 0 : c.duration;

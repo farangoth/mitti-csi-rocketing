@@ -10,7 +10,7 @@ import { DndContext, KeyboardSensor, PointerSensor, useDraggable, useDroppable, 
 import { useSession } from "../session";
 import { useData } from "../projectsData";
 import { Banner, Empty, RagPill, fmtShort } from "../components";
-import { asText } from "../../lib/untrusted";
+import { asText, safeHttpsUrl } from "../../lib/untrusted";
 import type { TabProps } from "./Overview";
 import type { PlanTask, TaskStatus } from "../../engine/types";
 import { PHASE_NAMES } from "../../domain/summary";
@@ -253,6 +253,28 @@ function AddTask({ d, api }: { d: TabProps["d"]; api: PlanApi }) {
   );
 }
 
+/** Description, deliverable link, and collateral link, 5.7. Internal only. Saved with the same checks as every plan change. */
+function TaskCard({ task, editable, api }: { task: PlanTask; editable: boolean; api: PlanApi }) {
+  const [desc, setDesc] = useState(task.description ?? ""); const [del, setDel] = useState(task.deliverableUrl ?? ""); const [col, setCol] = useState(task.collateralUrl ?? "");
+  const same = desc === (task.description ?? "") && del === (task.deliverableUrl ?? "") && col === (task.collateralUrl ?? "");
+  const link = (u?: string) => (u && safeHttpsUrl(u) ? <a href={safeHttpsUrl(u)!} target="_blank" rel="noopener noreferrer">Open</a> : null);
+  return (
+    <section aria-labelledby={`h-card-${task.key}`}>
+      <h3 id={`h-card-${task.key}`}>Task card <span className="badge idle">Internal</span></h3>
+      {!editable ? (
+        <dl><dt>Description</dt><dd>{task.description ? asText(task.description) : "None yet."}</dd><dt>Deliverable</dt><dd>{link(task.deliverableUrl) ?? "None yet."}</dd><dt>Collateral</dt><dd>{link(task.collateralUrl) ?? "None yet."}</dd></dl>
+      ) : (
+        <div className="form">
+          <label>Description<textarea rows={3} maxLength={2000} value={desc} onChange={(e) => setDesc(e.target.value)} /></label>
+          <label>Deliverable link<input type="url" inputMode="url" placeholder="https://" maxLength={1000} value={del} onChange={(e) => setDel(e.target.value)} /></label>
+          <label>Collateral link<input type="url" inputMode="url" placeholder="https://" maxLength={1000} value={col} onChange={(e) => setCol(e.target.value)} /></label>
+          <div className="actions"><button type="button" disabled={same || api.busy} onClick={() => void api.change(task.key, { description: desc, deliverableUrl: del, collateralUrl: col }, `Task card updated: ${task.title}`)}>Save task card</button></div>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function Drawer({ d, task, editable, api, onClose }: { d: TabProps["d"]; task: PlanTask | undefined; editable: boolean; api: PlanApi; onClose: () => void }) {
   const s = useSession();
   const [pick, setPick] = useState("");
@@ -293,9 +315,10 @@ function Drawer({ d, task, editable, api, onClose }: { d: TabProps["d"]; task: P
       <h3>Then</h3>
       {succ.length === 0 ? <p className="muted">Nothing waits for this task.</p> : <ul>{succ.map((x) => <li key={x.key}>{asText(x.title)} <span className="muted">· {x.status}</span></li>)}</ul>}
       {editable && <p><button type="button" className="link" disabled={locked} onClick={() => { void api.archive(task.key); onClose(); }}>Archive this task</button></p>}
+      <TaskCard key={task.key} task={task} editable={!locked} api={api} />
       <Comments projectKey={d.project.key} taskKey={task.key} editable={editable} />
       <Attachments projectKey={d.project.key} taskKey={task.key} editable={editable} />
-      <p className="muted">Every change is saved in the project log. Attachments arrive later.</p>
+      <p className="muted">Every change is saved in the project log.</p>
     </aside>
   );
 }

@@ -53,3 +53,20 @@ export function timeCsv(rows: TimeRow[], csvCell: (v: unknown) => string): strin
   const label = (r: string) => (r.startsWith("p:") ? ["Project", r.slice(2)] : r.startsWith("t:") ? ["Task", r.slice(2)] : ["Non-project", r.slice(2)]);
   return ["Date,Kind,Row,Hours", ...rows.map((r) => [r.date, ...label(r.row), r.hours].map(csvCell).join(","))].join("\r\n") + "\r\n";
 }
+
+/** Your own hours on one project, for the project Time tab (5.1): split on the project row, by task, and by week. Only the signed-in person's time is read. */
+export interface ProjectTime { total: number; onProject: number; byTask: { taskKey: string; hours: number }[]; byWeek: { week: ISODate; hours: number }[] }
+export function projectTime(rows: TimeRow[], key: string): ProjectTime {
+  const mine = rows.filter((r) => r.row === `p:${key}` || r.row.startsWith(`t:${key}-`));
+  const task = new Map<string, number>(), week = new Map<ISODate, number>();
+  let onProject = 0;
+  for (const r of mine) {
+    if (r.row === `p:${key}`) onProject += r.hours; else task.set(r.row.slice(2), (task.get(r.row.slice(2)) ?? 0) + r.hours);
+    const w = weekStart(r.date); week.set(w, (week.get(w) ?? 0) + r.hours);
+  }
+  return {
+    total: mine.reduce((n, r) => n + r.hours, 0), onProject,
+    byTask: [...task].map(([taskKey, hours]) => ({ taskKey, hours })).sort((a, b) => b.hours - a.hours || a.taskKey.localeCompare(b.taskKey)),
+    byWeek: [...week].map(([w, hours]) => ({ week: w, hours })).sort((a, b) => b.week.localeCompare(a.week)),
+  };
+}

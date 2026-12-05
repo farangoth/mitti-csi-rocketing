@@ -32,7 +32,7 @@ export async function loadActivity(store: Store, key: string, names: Map<string,
 
 /** Modules a project can switch off, 5.1 (P7). The data is kept; only the tab or block is hidden. */
 export const MODULE_CHOICES: { key: string; label: string }[] = [
-  { key: "raid", label: "RAID" }, { key: "raci", label: "RACI" }, { key: "gantt", label: "Gantt" }, { key: "nextSteps", label: "Next steps" },
+  { key: "raid", label: "RAID" }, { key: "raci", label: "RACI" }, { key: "gantt", label: "Gantt" }, { key: "nextSteps", label: "Next steps" }, { key: "timesheet", label: "Time tab" },
 ];
 /** A module is on unless it is set to false, so older projects keep every module. */
 export const moduleOn = (p: { modules?: Record<string, boolean> }, key: string): boolean => p.modules?.[key] !== false;

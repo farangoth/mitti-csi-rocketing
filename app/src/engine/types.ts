@@ -104,6 +104,8 @@ export interface PlanTask {
   earliestStart?: ISODate; // a typed earliest start (5.8 rule 2)
   reason?: string; // why the task is Blocked or Cancelled (5.7)
   archived?: boolean;
+  /** Card text and links, 5.7. Internal only. Never part of the customer view (2.6). */
+  description?: string; deliverableUrl?: string; collateralUrl?: string;
 }
 
 export interface KeyDate { label: string; ucId?: string; target?: ISODate; forecast: ISODate; baseline: ISODate; actual?: ISODate; gap: number }

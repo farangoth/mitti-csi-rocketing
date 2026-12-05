@@ -84,3 +84,26 @@ describe("key dates after a change (D39)", () => {
     expect(k.goLive.gap).toBeGreaterThan(p.goLive.gap);
   });
 });
+
+describe("task card fields (5.7)", () => {
+  it("saves a description and https links, trims, and clears with empty text", () => {
+    const p = plan(), t = first(p.tasks);
+    const a = applyChange(p.tasks, t.key, { description: "  Confirm the sites.  ", deliverableUrl: "https://docs.example.com/plan", collateralUrl: "https://docs.example.com/guide" }, ctx());
+    expect(a.tasks.find((x) => x.key === t.key)).toMatchObject({ description: "Confirm the sites.", deliverableUrl: "https://docs.example.com/plan", collateralUrl: "https://docs.example.com/guide" });
+    const b = applyChange(a.tasks, t.key, { description: "", deliverableUrl: "" }, ctx());
+    const x = b.tasks.find((y) => y.key === t.key)!;
+    expect(x.description).toBeUndefined(); expect(x.deliverableUrl).toBeUndefined(); expect(x.collateralUrl).toBe("https://docs.example.com/guide");
+  });
+  it("refuses links that are not https, and a description that is too long", () => {
+    const p = plan(), t = first(p.tasks);
+    expect(() => applyChange(p.tasks, t.key, { deliverableUrl: "javascript:alert(1)" }, ctx())).toThrow(/https/);
+    expect(() => applyChange(p.tasks, t.key, { collateralUrl: "http://example.com" }, ctx())).toThrow(PlanError);
+    expect(() => applyChange(p.tasks, t.key, { description: "x".repeat(2001) }, ctx())).toThrow(/2,000/);
+  });
+  it("keeps the card fields when the plan is re-planned", () => {
+    const p = plan(), t = first(p.tasks);
+    const a = applyChange(p.tasks, t.key, { description: "Kept." }, ctx());
+    const b = applyChange(a.tasks, t.key, { status: "In progress" }, ctx());
+    expect(b.tasks.find((x) => x.key === t.key)!.description).toBe("Kept.");
+  });
+});

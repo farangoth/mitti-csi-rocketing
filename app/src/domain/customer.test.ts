@@ -36,6 +36,12 @@ describe("customer view leak check (2.6, 8.8)", () => {
     expect(v.tasks.every((t) => t.title !== "TOPSECRET-internal-task")).toBe(true);
     expect(v.raci[0]!.cells).toEqual([{ person: "Test Owner", value: "R" }, { person: "Sam Example", value: "I" }]);
   });
+  it("never shows a shareable task's card text or links", () => {
+    const src = source();
+    const t = src.tasks.find((x) => !x.internal && x.status !== "Cancelled")!;
+    t.description = "CARDSECRET-description"; t.deliverableUrl = "https://card.example.com/CARDSECRET-d"; t.collateralUrl = "https://card.example.com/CARDSECRET-c";
+    expect(JSON.stringify(toCustomerView(src))).not.toContain("CARDSECRET");
+  });
   it("hides every internal task, and a blocked task's reason", () => {
     const src = source();
     const v = toCustomerView(src);
