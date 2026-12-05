@@ -68,3 +68,5 @@
 | D61 | Project details (region, wider region, Periscope organization ID, Jira link, Trumpet Pod link, templates planned) can be edited by the owner, managers, and admin. Tier, dates, and the plan cannot. Links must be https. | 5.4 |
 | D62 | Platform settings hold the RAG thresholds in `settings/platform`. Only the artifact owner writes them (database rule). A missing or broken document gives the defaults. | 5.20 |
 | D63 | The Team workload table can be filtered by project region. | 5.19 |
+| D64 | The look follows the UI frames (`Delivery_Platform_UI_frames.pdf`, light mode): grey page, white cards with 12px corners, indigo active item in the sidebar, pill badges, underline tabs with counts (hidden in the customer view, because counts would reveal internal tasks), a two-column Overview, Home project cards, and a Start project page with a side preview. Nav icons were not added, because no Shift UI icon paths are bundled (D40). The theme switch (Light, Dark, System) sits in the top bar and is saved in the profile as `theme`. System follows the device. | 7.1, 7.4, 7.5 |
+

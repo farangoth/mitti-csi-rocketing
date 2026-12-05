@@ -66,7 +66,7 @@ export function Exports({ d }: { d: TabProps["d"] }) {
       </fieldset>
       <div className="actions">
         <button type="button" className="primary" onClick={() => void draft()} disabled={busy || !s.mcp}>{busy ? "Creating the draft" : "Create Gmail draft"}</button>
-        <button type="button" onClick={() => void copy()}>Copy MAP</button>
+        <button type="button" className="secondary" onClick={() => void copy()}>Copy MAP</button>
       </div>
       <div className="actions" role="group" aria-label="CSV files for staff">
         <span className="muted">CSV for staff, with internal items:</span>

@@ -41,7 +41,7 @@ export function Shell(): ReactNode {
   const showTeam = can(s.role.role, "seeTeam", { admin: s.isAdmin });
   const links = NAV.filter(([k]) => k !== "team" || showTeam).map(([k, label]) => <a key={k} href={`#${k}`} aria-current={active === k ? "page" : undefined}>{label}</a>);
   return (
-    <div className="shell">
+    <div className={locked ? "shell locked" : "shell"}>
       <a className="skip" href="#content" onClick={(e) => { e.preventDefault(); document.getElementById("content")?.focus(); }}>Skip to content</a>
       <aside className="side"><Logo />{!locked && <nav aria-label="Main">{links}</nav>}</aside>
       <header className="top"><span className="top-logo"><Logo /></span>{!locked && <TopSearch />}{!locked && <ThemeSwitch />}{!locked && <span className="who">{asText(s.name) || "Signed out"} · {s.role.role}</span>}{!locked && <span className="avatar" role="img" aria-label={`Signed in as ${asText(s.name) || "nobody"}`}>{initials(s.name)}</span>}</header>

@@ -142,6 +142,7 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     must(true, `${name}: a project can be archived and restored`);
     // theme switch
     await p.evaluate(() => { location.hash = "#home"; }); await p.waitForSelector("[role=group][aria-label=Theme]", { timeout: 8000 });
+    await p.waitForTimeout(400); await p.screenshot({ path: `${out}/home-projects-${name}.png`, fullPage: true });
     await p.getByRole("button", { name: "Dark", exact: true }).click();
     must(await p.evaluate(() => document.documentElement.getAttribute("data-theme")) === "dark", `${name}: the theme switch sets dark`);
     await p.getByRole("button", { name: "Light", exact: true }).click();
@@ -263,6 +264,8 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     await p.evaluate(() => { location.hash = "#project-AC-90001"; }); await p.getByLabel("Next step", { exact: true }).fill("Share the agenda");
     await p.getByLabel("Show in customer view").check(); await p.getByRole("button", { name: "Add next step" }).click(); await p.waitForSelector("text=Shown to customer");
     await p.getByLabel("Customer view", { exact: true }).check(); await p.waitForSelector("text=Customer view is on");
+    must(!/\d/.test(await p.locator("nav.ptabs").innerText()), `${name}: customer view tabs show no task counts`);
+    must(await p.getByRole("button", { name: "Turn off" }).isVisible(), `${name}: customer view has a Turn off button`);
     must(await p.getByRole("button", { name: "Print or save as PDF" }).isVisible(), `${name}: customer Overview offers print`);
     await p.emulateMedia({ media: "print" });
     must(!(await p.locator(".customer-banner").isVisible()) && !(await p.locator(".side").isVisible()) && (await p.locator(".top-logo").isVisible()), `${name}: print hides navigation and shows the logo`);

@@ -71,13 +71,13 @@ function ProjectPage({ d, reload, tab }: { d: Loaded; reload: () => Promise<void
   const visibleTab: ProjectTab = (customer && (tab === "people" || tab === "gantt" || tab === "time" || tab === "activity")) || off(tab) ? "overview" : tab;
   return (
     <>
-      {customer && <div className="customer-banner" role="status">Customer view is on. Internal information is hidden.</div>}
+      {customer && <div className="customer-banner" role="status"><span>Customer view is on. Internal information is hidden.</span><button type="button" className="secondary" onClick={() => setCustomerMode(null)}>Turn off</button></div>}
       {!customer && <p className="muted"><a href="#projects">Projects</a> / {asText(p.key)}</p>}
-      <h1>{asText(p.account)}</h1>
-      {!customer && <p className="muted">{asText(p.key)} · {asText(p.type)} · {asText(p.tier)} · Owner {asText(p.ownerName)} · {asText(p.regionL2) || "No region"}</p>}
+      <h1>{customer ? `${asText(p.account)}: your Mitti rollout` : asText(p.account)}</h1>
+      {!customer && <p className="muted chips"><span className="mono">{asText(p.key)}</span><span className="badge info">{asText(p.type)} {asText(p.tier)}</span><span className="badge idle">{asText(p.regionL2) || "No region"}</span><span>Owner {asText(p.ownerName)}</span></p>}
       <div className="ptabrow">
-        <nav className="ptabs" aria-label="Project">{tabs.map(([t, label]) => <a key={t} href={hrefFor({ name: "project", key: p.key, tab: t })} aria-current={visibleTab === t ? "page" : undefined}>{label}</a>)}</nav>
-        {!customer && editable && <button type="button" onClick={() => setAdvisor((v) => !v)} aria-expanded={advisor}>Claude advisor</button>}
+        <nav className="ptabs" aria-label="Project">{tabs.map(([t, label]) => <a key={t} href={hrefFor({ name: "project", key: p.key, tab: t })} aria-current={visibleTab === t ? "page" : undefined}>{label}{!customer && (t === "plan" || t === "people") ? <span className="count" aria-hidden="true">{t === "plan" ? d.tasks.length : d.people.length}</span> : null}</a>)}</nav>
+        {!customer && editable && <button type="button" className="secondary" onClick={() => setAdvisor((v) => !v)} aria-expanded={advisor}>Claude advisor</button>}
         <label className="check"><input type="checkbox" checked={customer} onChange={(e) => setCustomerMode(e.target.checked ? p.key : null)} /> Customer view</label>
       </div>
       {advisor && !customer && editable && <Advisor d={d} reload={reload} onClose={() => setAdvisor(false)} />}
@@ -163,6 +163,25 @@ function View({ d, reload }: { d: Loaded; reload: () => Promise<void> }) {
           <p>{sum.redCount} red, {sum.amberCount} amber tasks.</p>{sum.ragReasons.map((r, i) => <p className="muted" key={i}>{asText(r)}</p>)}</div>
       </section>
 
+      <div className="cols">
+        <div className="col">
+      {editable && <Signals d={d} reload={reload} />}
+      <Timeline tasks={tasks} today={s.today} goLive={sum.goLiveForecast} target={sum.goLiveTarget} />
+      <section className="card" aria-labelledby="h-risk">
+        <h2 id="h-risk">At risk</h2>
+        {atRisk.length === 0 ? <Empty title="Nothing is at risk.">Tasks that are blocked, overdue, or due soon and not started appear here.</Empty>
+          : <ul>{atRisk.slice(0, 10).map(({ t, r }) => <li key={t.key}><RagPill rag={r.rag} /> {asText(t.title)} <span className="muted">· {asText(r.reason)} · due {fmtShort(t.end)}</span></li>)}</ul>}
+        {atRisk.length > 10 && <p className="muted">Showing 10 of {atRisk.length}. The full task list arrives with the Plan tab.</p>}
+      </section>
+      <Connected d={d} />
+      <section className="card" aria-labelledby="h-ctx">
+        <h2 id="h-ctx">Internal context</h2>
+        <p className="muted">From Salesforce when the project was started. Internal only: never shown in the customer view.</p>
+        {!ctx ? <Empty title="No context was saved.">Context from the AC Request appears here when the project is started with Salesforce connected.</Empty>
+          : <dl>{[["Success criteria", ctx.successCriteria], ["Pain points", ctx.painPoints], ["Deal context", ctx.dealContext], ["Promised functionality", ctx.promised], ["Timing expectations", ctx.timing]].map(([k, v]) => <><dt key={k}>{k}</dt><dd>{asText(v) || "Not provided"}</dd></>)}</dl>}
+      </section>
+        </div>
+        <div className="col">
       {moduleOn(p, "nextSteps") && <section className="card" aria-labelledby="h-next">
         <h2 id="h-next">Next steps</h2>
         {steps.length === 0 ? <Empty title="No next steps yet.">Add the agreed next steps from the last call below. They are listed here in order.</Empty>
@@ -175,21 +194,10 @@ function View({ d, reload }: { d: Loaded; reload: () => Promise<void> }) {
         </div>}
         {msg && <p role="status">{msg} {undo && <button type="button" className="link" onClick={restore}>Undo</button>}</p>}
       </section>}
-
-      <section className="card" aria-labelledby="h-risk">
-        <h2 id="h-risk">At risk</h2>
-        {atRisk.length === 0 ? <Empty title="Nothing is at risk.">Tasks that are blocked, overdue, or due soon and not started appear here.</Empty>
-          : <ul>{atRisk.slice(0, 10).map(({ t, r }) => <li key={t.key}><RagPill rag={r.rag} /> {asText(t.title)} <span className="muted">· {asText(r.reason)} · due {fmtShort(t.end)}</span></li>)}</ul>}
-        {atRisk.length > 10 && <p className="muted">Showing 10 of {atRisk.length}. The full task list arrives with the Plan tab.</p>}
+      <section className="card" aria-labelledby="h-scope">
+        <h2 id="h-scope">Scope</h2>
+        <p>Templates planned: {meter.templatesPlanned}. Add-ons: {meter.addOns.length ? meter.addOns.map(asText).join(", ") : "none"}. Credits used: {meter.credits}.</p>
       </section>
-
-      <Timeline tasks={tasks} today={s.today} goLive={sum.goLiveForecast} target={sum.goLiveTarget} />
-
-      {editable && <Signals d={d} reload={reload} />}
-      <Connected d={d} />
-      {editable && <Archived d={d} reload={reload} />}
-      {editable && <ProjectActions d={d} reload={reload} />}
-      {editable && <Exports d={d} />}
       <section className="card" aria-labelledby="h-links">
         <h2 id="h-links">Links</h2>
         <ul>
@@ -199,18 +207,11 @@ function View({ d, reload }: { d: Loaded; reload: () => Promise<void> }) {
           {p.accountId ? <li><SafeLink href={sfUrl("Account", p.accountId)}>Account in Salesforce</SafeLink></li> : null}
         </ul>
       </section>
-
-      <section className="card" aria-labelledby="h-scope">
-        <h2 id="h-scope">Scope</h2>
-        <p>Templates planned: {meter.templatesPlanned}. Add-ons: {meter.addOns.length ? meter.addOns.map(asText).join(", ") : "none"}. Credits used: {meter.credits}.</p>
-      </section>
-
-      <section className="card" aria-labelledby="h-ctx">
-        <h2 id="h-ctx">Internal context</h2>
-        <p className="muted">From Salesforce when the project was started. Internal only: never shown in the customer view.</p>
-        {!ctx ? <Empty title="No context was saved.">Context from the AC Request appears here when the project is started with Salesforce connected.</Empty>
-          : <dl>{[["Success criteria", ctx.successCriteria], ["Pain points", ctx.painPoints], ["Deal context", ctx.dealContext], ["Promised functionality", ctx.promised], ["Timing expectations", ctx.timing]].map(([k, v]) => <><dt key={k}>{k}</dt><dd>{asText(v) || "Not provided"}</dd></>)}</dl>}
-      </section>
+      {editable && <Archived d={d} reload={reload} />}
+      {editable && <ProjectActions d={d} reload={reload} />}
+      {editable && <Exports d={d} />}
+        </div>
+      </div>
     </>
   );
 }

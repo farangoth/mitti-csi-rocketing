@@ -102,6 +102,8 @@ function Form({ draft, contacts, contactError }: { draft: Draft; contacts: Conta
       {!regionOk && <Banner>Salesforce has no region for this request. Projects without a region cannot be filtered by region later.</Banner>}
       {contactError && <Banner>Contacts could not be read, so no stakeholders are added. {asText(contactError)}</Banner>}
 
+      <div className="cols wide-left">
+        <div className="col">
       <section className="card" aria-labelledby="h-setup">
         <h2 id="h-setup">Setup</h2>
         <div className="form">
@@ -166,6 +168,8 @@ function Form({ draft, contacts, contactError }: { draft: Draft; contacts: Conta
           : <ul>{contacts.map((c) => <li key={c.id}>{asText(c.name)}{c.title ? `, ${asText(c.title)}` : ""}{c.email ? ` (${asText(c.email)})` : ""}</li>)}</ul>}
       </section>
 
+        </div>
+        <div className="col side-sticky">
       <section className="card" aria-labelledby="h-prev" aria-live="polite">
         <h2 id="h-prev">Plan preview</h2>
         {result.error && <Banner tone="err">{result.error}</Banner>}
@@ -180,6 +184,8 @@ function Form({ draft, contacts, contactError }: { draft: Draft; contacts: Conta
         {progress && <p role="status"><progress max={progress[1]} value={progress[0]} /> Saving {progress[0]} of {progress[1]}.</p>}
         <p><button type="button" onClick={create} disabled={!result.plan || !s.store || progress !== null}>Create project</button> {!s.store && <span className="muted">The database is not available, so the project cannot be saved.</span>}</p>
       </section>
+        </div>
+      </div>
     </>
   );
 }

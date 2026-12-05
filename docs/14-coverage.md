@@ -4,6 +4,10 @@
 > **Built** means it works in the browser tests and is covered by unit tests where it has logic. **Partly** says what is missing. **Not built** says why.
 > Nothing here has been checked against the real connectors by anyone but the build session. Section 14.4 lists what still needs a human check.
 
+## 14.0 Look and theme (D64)
+
+Built: frame-matching light theme, theme switch (Light, Dark, System), icon-free sidebar, avatar, pill badges, tab counts, Home cards and task tabs, two-column Overview, Start project with side preview, customer view with a Turn off banner. Not built: nav icons (no bundled icon paths), a redesigned Gantt (it still uses `gantt-task-react`), and the Customer view tiles "Now" and "Who does what" from the last frame.
+
 ## 14.1 Section 5 feature by feature
 
 | Section | Feature | Status | Notes |

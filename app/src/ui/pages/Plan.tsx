@@ -137,8 +137,8 @@ export function PlanPage({ d, reload, editable }: TabProps) {
           {sel("status", "Status", STATUSES.map((x) => [x, x]))}
           {sel("phase", "Phase", PHASE_NAMES.map((n, i) => [String(i), n]))}
           {sel("visibility", "Visibility", [["internal", "Internal only"], ["customer", "Customer-visible"]])}
-          <div className="actions" role="group" aria-label="View">
-            <button type="button" aria-pressed={view === "list"} onClick={() => { keptView = "list"; setView("list"); }}>List</button>{" "}
+          <div className="seg" role="group" aria-label="View">
+            <button type="button" aria-pressed={view === "list"} onClick={() => { keptView = "list"; setView("list"); }}>List</button>
             <button type="button" aria-pressed={view === "kanban"} onClick={() => { keptView = "kanban"; setView("kanban"); }}>Board</button>
           </div>
         </div>

@@ -96,7 +96,7 @@ export function ProjectActions({ d, reload }: Pick<TabProps, "d" | "reload">) {
           {MODULE_CHOICES.map((m) => <label className="check" key={m.key}><input type="checkbox" checked={moduleOn(p, m.key)} disabled={busy} onChange={(e) => void toggleModule(m.key, e.target.checked)} /> {m.label}</label>)}
         </fieldset>
       )}
-      {canOwner && <div className="actions"><button type="button" disabled={busy} onClick={() => void archive()}>Archive project</button><span className="muted">It leaves the lists. Managers and admins can restore it from Projects.</span></div>}
+      {canOwner && <div className="actions"><button type="button" className="secondary" disabled={busy} onClick={() => void archive()}>Archive project</button><span className="muted">It leaves the lists. Managers and admins can restore it from Projects.</span></div>}
       {msg && <Banner tone={msg.tone}>{msg.text}{msg.sf && <> Close it in Salesforce too: <SafeLink href={sfUrl("CSM_Requests__c", p.sfId)}>open the AC Request</SafeLink>.</>}</Banner>}
     </section>
   );
