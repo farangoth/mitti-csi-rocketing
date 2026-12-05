@@ -1,7 +1,7 @@
 import type { KeyDate, PlanTask } from "../engine/types";
 import { completionRate } from "../engine/scheduler";
 import { workdaysBetween, type ISODate } from "../engine/workdays";
-import { projectRag, type Override, type RagSettings, DEFAULT_RAG } from "./rag";
+import { projectRag, ragSettings, type Override, type RagSettings } from "./rag";
 import type { Rag } from "./salesforce";
 
 /** The numbers the Projects list and Home read, kept on the project document (4.7: the list uses the database only). */
@@ -20,7 +20,7 @@ export function currentPhase(tasks: Pick<PlanTask, "phase" | "status">[]): numbe
   return open.length ? Math.min(...open) : null;
 }
 
-export function summarise(i: { tasks: PlanTask[]; goLive: KeyDate; handover: KeyDate; today: ISODate; override?: Override | null; now?: Date }, cfg: RagSettings = DEFAULT_RAG): Summary {
+export function summarise(i: { tasks: PlanTask[]; goLive: KeyDate; handover: KeyDate; today: ISODate; override?: Override | null; now?: Date }, cfg: RagSettings = ragSettings()): Summary {
   const rag = projectRag({ tasks: i.tasks, goLiveGap: i.goLive.gap, handoverGap: i.handover.gap, today: i.today, override: i.override ?? null, ...(i.now ? { now: i.now } : {}) }, cfg);
   const phase = currentPhase(i.tasks);
   const work = i.tasks.filter((t) => t.kind !== "milestone");

@@ -5,6 +5,10 @@ import type { Rag } from "./salesforce";
 /** RAG rules, 3.7. Thresholds are platform settings, so they are passed in. */
 export interface RagSettings { dueSoonWorkdays: number; redGap: number; redTasksForAmber: number; overrideDays: number }
 export const DEFAULT_RAG: RagSettings = { dueSoonWorkdays: 3, redGap: 5, redTasksForAmber: 2, overrideDays: 14 };
+let current: RagSettings = DEFAULT_RAG;
+/** The thresholds in use. They come from the platform settings (5.20) and fall back to the defaults. */
+export const ragSettings = (): RagSettings => current;
+export function setRagSettings(c: RagSettings): void { current = c; }
 
 type T = Pick<PlanTask, "key" | "kind" | "status" | "end" | "predecessors">;
 export interface TaskRag { rag: Rag; reason: string }
@@ -15,7 +19,7 @@ export function isOverdue(t: Pick<T, "kind" | "status" | "end">, today: ISODate)
   return t.kind === "milestone" ? parseDate(today) > parseDate(t.end) : parseDate(today) >= parseDate(t.end);
 }
 
-export function taskRag(t: T, byKey: Map<string, T>, today: ISODate, cfg: RagSettings = DEFAULT_RAG): TaskRag {
+export function taskRag(t: T, byKey: Map<string, T>, today: ISODate, cfg: RagSettings = ragSettings()): TaskRag {
   if (t.status === "Done" || t.status === "Cancelled") return { rag: "Green", reason: t.status };
   if (t.status === "Blocked") return { rag: "Red", reason: "Blocked" };
   if (isOverdue(t, today)) return { rag: "Red", reason: "Past its planned end" };
@@ -30,14 +34,14 @@ export function taskRag(t: T, byKey: Map<string, T>, today: ISODate, cfg: RagSet
 
 export interface Override { rag: Rag; reason: string; by: string; at: string }
 /** An override expires after 14 days unless renewed (3.7). */
-export function activeOverride(o: Override | null | undefined, now: Date, cfg: RagSettings = DEFAULT_RAG): Override | null {
+export function activeOverride(o: Override | null | undefined, now: Date, cfg: RagSettings = ragSettings()): Override | null {
   if (!o) return null;
   return now.getTime() - Date.parse(o.at) <= cfg.overrideDays * 86_400_000 ? o : null;
 }
 
 export interface ProjectRagInput { tasks: T[]; goLiveGap: number; handoverGap: number; today: ISODate; override?: Override | null; now?: Date }
 export interface ProjectRag { rag: Rag; calculated: Rag; reasons: string[]; override: Override | null; redTasks: number; amberTasks: number }
-export function projectRag(i: ProjectRagInput, cfg: RagSettings = DEFAULT_RAG): ProjectRag {
+export function projectRag(i: ProjectRagInput, cfg: RagSettings = ragSettings()): ProjectRag {
   const byKey = new Map(i.tasks.map((t) => [t.key, t]));
   const rags = i.tasks.map((t) => ({ t, r: taskRag(t, byKey, i.today, cfg) }));
   const redTasks = rags.filter((x) => x.r.rag === "Red").length;

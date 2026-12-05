@@ -3,7 +3,7 @@ import { useSession } from "./session";
 import { useData } from "./projectsData";
 import { can } from "../domain/roles";
 import { listDirectory, type DirectoryEntry } from "../domain/timeExport";
-import { archiveProject, moduleOn, MODULE_CHOICES, setProjectModules, setProjectOwner, setProjectStatus, STATUS_CHOICES } from "../domain/projectActions";
+import { updateProjectDetails, type ProjectDetails, archiveProject, moduleOn, MODULE_CHOICES, setProjectModules, setProjectOwner, setProjectStatus, STATUS_CHOICES } from "../domain/projectActions";
 import type { ProjectStatus } from "../domain/status";
 import { Banner, SafeLink } from "./components";
 import { sfUrl } from "../domain/salesforce";
@@ -21,7 +21,19 @@ export function ProjectActions({ d, reload }: Pick<TabProps, "d" | "reload">) {
   const [msg, setMsg] = useState<{ tone: "info" | "err"; text: string; sf?: boolean } | null>(null); const [busy, setBusy] = useState(false);
   useEffect(() => { setStatus(p.status); }, [p.status]);
   useEffect(() => { if (!canOwner || !s.store) return; let on = true; listDirectory(s.store).then((x) => on && setDir(x.filter((e) => e.sfId))).catch(() => undefined); return () => { on = false; }; }, [canOwner, s.store]);
+  const detailsOf = (): ProjectDetails => ({ regionL2: p.regionL2 ?? "", regionL1: p.regionL1 ?? "", periscopeOrgId: p.links?.periscopeOrgId ?? "", jira: p.links?.jira ?? "", trumpetPod: p.links?.trumpetPod ?? "", templatesPlanned: p.scope.templatesPlanned });
+  const [det, setDet] = useState<Record<string, string>>({});
+  useEffect(() => { const x = detailsOf(); setDet({ ...x, templatesPlanned: String(x.templatesPlanned) } as unknown as Record<string, string>); }, [p.key, p.regionL2, p.regionL1, p.links, p.scope.templatesPlanned]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!canStatus && !canOwner) return null;
+  async function saveDetails() {
+    if (!s.store || busy) return;
+    setBusy(true); setMsg(null);
+    try {
+      await updateProjectDetails(s.store, p.key, { regionL2: det.regionL2 ?? "", regionL1: det.regionL1 ?? "", periscopeOrgId: det.periscopeOrgId ?? "", jira: det.jira ?? "", trumpetPod: det.trumpetPod ?? "", templatesPlanned: det.templatesPlanned?.trim() === "" ? NaN : Number(det.templatesPlanned) });
+      await reload(); data.reload(); setMsg({ tone: "info", text: "The details were saved." });
+    } catch (err) { setMsg({ tone: "err", text: `${err instanceof Error ? err.message : "The details were not saved."} Fix it and try again.` }); }
+    finally { setBusy(false); }
+  }
 
   async function saveStatus() {
     if (!s.store || busy || status === p.status) return;
@@ -67,6 +79,18 @@ export function ProjectActions({ d, reload }: Pick<TabProps, "d" | "reload">) {
         </div>
       )}
       {canOwner && dir.length === 0 && <p className="muted">People appear here after they open the platform once.</p>}
+      {canStatus && (
+        <fieldset className="form"><legend>Project details</legend>
+          <p className="muted">Use these when Salesforce left a field empty or wrong. The plan and its dates are not changed here.</p>
+          <label>Region<input maxLength={60} value={det.regionL2 ?? ""} onChange={(e) => setDet({ ...det, regionL2: e.target.value })} /></label>
+          <label>Wider region<input maxLength={60} value={det.regionL1 ?? ""} onChange={(e) => setDet({ ...det, regionL1: e.target.value })} /></label>
+          <label>Periscope organization ID<input maxLength={64} value={det.periscopeOrgId ?? ""} onChange={(e) => setDet({ ...det, periscopeOrgId: e.target.value })} /></label>
+          <label>Jira link<input type="url" inputMode="url" placeholder="https://" maxLength={1000} value={det.jira ?? ""} onChange={(e) => setDet({ ...det, jira: e.target.value })} /></label>
+          <label>Trumpet Pod link<input type="url" inputMode="url" placeholder="https://" maxLength={1000} value={det.trumpetPod ?? ""} onChange={(e) => setDet({ ...det, trumpetPod: e.target.value })} /></label>
+          <label>Templates planned<input inputMode="numeric" maxLength={3} value={det.templatesPlanned ?? ""} onChange={(e) => setDet({ ...det, templatesPlanned: e.target.value })} /></label>
+          <div className="actions"><button type="button" disabled={busy} onClick={() => void saveDetails()}>Save details</button></div>
+        </fieldset>
+      )}
       {canOwner && (
         <fieldset className="actions"><legend>Modules on this project</legend>
           {MODULE_CHOICES.map((m) => <label className="check" key={m.key}><input type="checkbox" checked={moduleOn(p, m.key)} disabled={busy} onChange={(e) => void toggleModule(m.key, e.target.checked)} /> {m.label}</label>)}

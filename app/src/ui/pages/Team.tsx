@@ -20,7 +20,7 @@ export function Team() {
   const [tasks, setTasks] = useState<Map<string, PlanTask[]> | null>(null);
   const [un, setUn] = useState<Unassigned[] | null>(null);
   const [unErr, setUnErr] = useState("");
-  const [region, setRegion] = useState("");
+  const [region, setRegion] = useState(""); const [pregion, setPregion] = useState("");
   const [dir, setDir] = useState<DirectoryEntry[] | null>(null);
   const [who, setWho] = useState(""); const [from, setFrom] = useState(() => addDays(s.today, -27)); const [to, setTo] = useState(s.today);
   const [exporting, setExporting] = useState(false);
@@ -60,7 +60,8 @@ export function Team() {
     return () => { on = false; };
   }, [allowed, s.mcp]);
 
-  const people = useMemo(() => (data.rows && tasks ? peopleRows(data.rows, tasks, s.today) : null), [data.rows, tasks, s.today]);
+  const projectRegions = useMemo(() => [...new Set((data.rows ?? []).map((r) => r.region).filter(Boolean))].sort(), [data.rows]);
+  const people = useMemo(() => (data.rows && tasks ? peopleRows(data.rows.filter((r) => !pregion || r.region === pregion), tasks, s.today) : null), [data.rows, tasks, s.today, pregion]);
   if (!allowed) return <><h1>Team</h1><Empty title="The Team view is for managers and admins.">Ask an admin to confirm your role on the Welcome page if you manage a CS&amp;I team.</Empty></>;
   const regions = [...new Set((un ?? []).map((u) => u.region).filter(Boolean))].sort();
   const shown = (un ?? []).filter((u) => !region || u.region === region);
@@ -69,6 +70,7 @@ export function Team() {
       <h1>Team</h1>
       <p className="muted">Workload is the planned Mitti hours in the next four weeks, against {WEEK_CAPACITY} hours a week. It is not capped at 100 percent.</p>
       <section className="card" aria-labelledby="h-people"><h2 id="h-people">People</h2>
+        {projectRegions.length > 1 && <label>Project region<select value={pregion} onChange={(e) => setPregion(e.target.value)}><option value="">All regions</option>{projectRegions.map((r) => <option key={r} value={r}>{asText(r)}</option>)}</select></label>}
         {data.rowsError && <Banner tone="err">{data.rowsError}</Banner>}
         {!people ? <Loading what="the team" /> : people.length === 0 ? <Empty title="No active projects yet.">People appear here once they own a started project.</Empty> : (
           <div className="tablewrap"><table className="plan"><caption className="sr-only">Team workload</caption>

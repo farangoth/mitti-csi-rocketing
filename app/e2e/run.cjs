@@ -123,6 +123,13 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     await p.locator("section[aria-labelledby=h-pact] select").first().selectOption("On hold"); await p.getByRole("button", { name: "Change status" }).click(); await p.waitForSelector("text=The status is now On hold.", { timeout: 8000 });
     await p.evaluate(() => { location.hash = "#activity-AC-90001"; }); await p.waitForSelector("text=Status changed from Active to On hold", { timeout: 8000 });
     must(true, `${name}: a status change is logged on the Activity tab`);
+    // project details
+    await p.evaluate(() => { location.hash = "#project-AC-90001"; }); await p.waitForSelector("text=Modules on this project", { timeout: 8000 });
+    await p.getByLabel("Jira link").fill("http://jira.example.com/x"); await p.getByRole("button", { name: "Save details" }).click(); await p.waitForSelector("text=/Jira link was not saved/", { timeout: 8000 });
+    await p.getByLabel("Jira link").fill("https://jira.example.com/AC-90001"); await p.getByLabel("Periscope organization ID").fill("org-90001"); await p.getByRole("button", { name: "Save details" }).click(); await p.waitForSelector("text=The details were saved.", { timeout: 8000 });
+    await p.evaluate(() => { location.hash = "#activity-AC-90001"; }); await p.waitForSelector("text=/Details changed:.*Periscope organization ID.*Jira link/", { timeout: 8000 });
+    must(true, `${name}: project details are checked, saved, and logged`);
+    await p.evaluate(() => { location.hash = "#project-AC-90001"; }); await p.waitForSelector("text=Modules on this project", { timeout: 8000 });
     // modules and archive
     await p.evaluate(() => { location.hash = "#project-AC-90001"; }); await p.waitForSelector("text=Modules on this project", { timeout: 8000 });
     await p.getByLabel("RAID", { exact: true }).uncheck(); await p.waitForSelector("text=RAID is now off.", { timeout: 8000 });
@@ -153,6 +160,10 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     await p.getByLabel("Role of Test Owner").selectOption("Manager"); await p.getByRole("row", { name: /Test Owner/ }).getByRole("button", { name: "Save" }).click();
     await p.waitForSelector("text=/Saved Test Owner as Manager/", { timeout: 8000 });
     must(await p.evaluate(() => true), `${name}: the admin can save a role`);
+    // platform settings
+    await p.getByLabel("Due soon (working days)").fill("0"); await p.getByRole("button", { name: "Save thresholds" }).click(); await p.waitForSelector("text=/Due soon.*must be a whole number from 1 to 20/", { timeout: 8000 });
+    await p.getByLabel("Due soon (working days)").fill("4"); await p.getByRole("button", { name: "Save thresholds" }).click(); await p.waitForSelector("text=/Saved. The new thresholds apply/", { timeout: 8000 });
+    must(true, `${name}: the admin can check and save RAG thresholds`);
     // templates: edit, check, preview, publish a new version
     await p.evaluate(() => { location.hash = "#templates"; }); await p.waitForSelector("text=Preview with a sample setup", { timeout: 8000 });
     await p.getByRole("button", { name: "Preview plan" }).click(); await p.waitForSelector("text=This setup makes", { timeout: 8000 });

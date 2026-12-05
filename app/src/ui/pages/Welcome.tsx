@@ -5,6 +5,7 @@ import { Badge, Banner } from "../components";
 import { asText } from "../../lib/untrusted";
 import { go } from "../router";
 import { Roles } from "../Roles";
+import { PlatformSettings } from "../PlatformSettings";
 
 /** First visit (2.5b). The role is a guess from the Salesforce title, so the person can correct it. */
 export function Welcome() {
@@ -36,6 +37,7 @@ export function Welcome() {
         {msg && <Banner tone="err">{msg}</Banner>}
       </section>
       <Roles />
+      <PlatformSettings />
     </>
   );
 }
