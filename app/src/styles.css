@@ -110,3 +110,4 @@ table.plan td:first-child { min-width: 300px; } table.plan input.cell.text { tex
 .bar-track { background: var(--surface-2); border-radius: 4px; height: 14px; overflow: hidden; }
 .bar-fill { display: block; height: 100%; background: var(--primary); }
 .bar-value { text-align: right; font-variant-numeric: tabular-nums; }
+.lane { margin-top: 12px; } .lane-title { margin: 8px 0; }

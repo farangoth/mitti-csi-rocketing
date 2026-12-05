@@ -3,6 +3,7 @@ import { flatten, hoursOnTask, type Entries } from "../../domain/timesheet";
 import { Comments } from "../Comments";
 import { ImportTasks } from "../ImportTasks";
 import { raiseIssue } from "../../domain/raidActions";
+import { dropId, lanesOf, LANE_OPTIONS, statusOfDrop, type LaneBy } from "../../domain/swimlanes";
 import { DndContext, KeyboardSensor, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { useSession } from "../session";
 import { useData } from "../projectsData";
@@ -196,19 +197,29 @@ function Card({ t, editable, api, onOpen, rag }: { t: PlanTask; editable: boolea
     </li>
   );
 }
-function Column({ status, children, count }: { status: TaskStatus; children: ReactNode; count: number }) {
-  const drop = useDroppable({ id: status });
+function Column({ id, status, children, count }: { id: string; status: TaskStatus; children: ReactNode; count: number }) {
+  const drop = useDroppable({ id });
   return <section ref={drop.setNodeRef} className={`kcol${drop.isOver ? " over" : ""}`} aria-label={status} data-column={status}><h2>{status} <span className="muted">{count}</span></h2><ul>{children}</ul></section>;
 }
+let keptLanes: LaneBy = "none";
 function Board({ d, tasks, editable, api, onOpen }: { d: TabProps["d"]; tasks: PlanTask[]; editable: boolean; api: PlanApi; onOpen: (k: string) => void }) {
   const s = useSession();
+  const [by, setBy] = useState<LaneBy>(keptLanes);
   const byKey = useMemo(() => new Map(d.tasks.map((t) => [t.key, t])), [d.tasks]);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor));
-  const onEnd = (e: DragEndEvent) => { if (e.over && COLUMNS.includes(e.over.id as TaskStatus)) void api.setStatus(String(e.active.id), e.over.id as TaskStatus); };
+  const onEnd = (e: DragEndEvent) => { const st = e.over ? statusOfDrop(String(e.over.id)) : ""; if (COLUMNS.includes(st as TaskStatus)) void api.setStatus(String(e.active.id), st as TaskStatus); };
   const cancelled = tasks.filter((t) => t.status === "Cancelled");
+  const lanes = lanesOf(tasks.filter((t) => t.status !== "Cancelled"), by);
   return (
     <DndContext sensors={sensors} onDragEnd={onEnd}>
-      <div className="board">{COLUMNS.map((c) => { const col = tasks.filter((t) => t.status === c); return <Column key={c} status={c} count={col.length}>{col.map((t) => <Card key={t.key} t={t} editable={editable} api={api} onOpen={onOpen} rag={taskRag(t, byKey, s.today).rag} />)}</Column>; })}</div>
+      <label>Swimlanes<select value={by} onChange={(e) => { keptLanes = e.target.value as LaneBy; setBy(keptLanes); }}>{LANE_OPTIONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+      {lanes.length === 0 && <p className="muted">No tasks match the filters. Tasks appear here in a column for each status.</p>}
+      {lanes.map((ln) => (
+        <div key={ln.id} className="lane" role="group" aria-label={by === "none" ? "Board" : `Lane ${ln.label}`}>
+          {by !== "none" && <h3 className="lane-title">{asText(ln.label)} <span className="muted">{ln.tasks.length}</span></h3>}
+          <div className="board">{COLUMNS.map((c) => { const col = ln.tasks.filter((t) => t.status === c); return <Column key={c} id={dropId(ln.id, c)} status={c} count={col.length}>{col.map((t) => <Card key={t.key} t={t} editable={editable} api={api} onOpen={onOpen} rag={taskRag(t, byKey, s.today).rag} />)}</Column>; })}</div>
+        </div>
+      ))}
       {cancelled.length > 0 && <p className="muted">{cancelled.length} cancelled {cancelled.length === 1 ? "task is" : "tasks are"} hidden from the board. Use the List to see {cancelled.length === 1 ? "it" : "them"}.</p>}
     </DndContext>
   );

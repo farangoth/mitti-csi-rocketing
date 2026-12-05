@@ -58,6 +58,9 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
       await p.waitForTimeout(600);
       must((await p.locator("[data-column='In progress'] .kcard").count()) >= 1 || (await p.locator("[data-column='Ready'] .kcard").count()) >= 1, `${name}: drag changes status`);
     }
+    { const before = await p.locator(".kcard").count(); await p.getByLabel("Swimlanes").selectOption("owner");
+      must((await p.locator("[role=group][aria-label^='Lane ']").count()) >= 1 && (await p.locator(".kcard").count()) === before, `${name}: swimlanes by owner keep every card`);
+      await p.getByLabel("Swimlanes").selectOption("none"); }
     await p.getByRole("button", { name: "List", exact: true }).click();
     await p.getByText("Import tasks from CSV").click();
     await p.setInputFiles('input[type=file]', { name: "tasks.csv", mimeType: "text/csv", buffer: Buffer.from("Title,Phase,Owner,Duration\nImported A,Build,COM,2\nImported B,Deploy,CSE,1\n,Build,,\nBad owner,Build,Nobody,1\n") });
