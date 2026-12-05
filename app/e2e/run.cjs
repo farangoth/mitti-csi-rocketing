@@ -56,6 +56,11 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
       must((await p.locator("[data-column='In progress'] .kcard").count()) >= 1 || (await p.locator("[data-column='Ready'] .kcard").count()) >= 1, `${name}: drag changes status`);
     }
     await p.getByRole("button", { name: "List", exact: true }).click();
+    await p.getByText("Import tasks from CSV").click();
+    await p.setInputFiles('input[type=file]', { name: "tasks.csv", mimeType: "text/csv", buffer: Buffer.from("Title,Phase,Owner,Duration\nImported A,Build,COM,2\nImported B,Deploy,CSE,1\n,Build,,\nBad owner,Build,Nobody,1\n") });
+    await p.waitForSelector("text=2 of 4 rows are ready"); must(await p.getByText(/Skipped\. The title is empty/).isVisible(), `${name}: import preview says why a row is skipped`);
+    await p.getByRole("button", { name: "Import 2 tasks" }).click(); await p.waitForSelector("text=Imported 2 tasks.", { timeout: 8000 });
+    must(await p.locator('input[aria-label^="Title of"]').evaluateAll((els) => els.some((e) => e.value === "Imported A") && els.some((e) => e.value === "Imported B")), `${name}: valid rows were imported`);
     await p.getByLabel("Title", { exact: true }).fill("Send the training invite"); await p.getByRole("button", { name: "Add task" }).click();
     await p.waitForSelector("text=Send the training invite");
     if (name !== "phone") {

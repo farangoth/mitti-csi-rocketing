@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { flatten, hoursOnTask, type Entries } from "../../domain/timesheet";
+import { ImportTasks } from "../ImportTasks";
 import { raiseIssue } from "../../domain/raidActions";
 import { DndContext, KeyboardSensor, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { useSession } from "../session";
@@ -139,6 +140,7 @@ export function PlanPage({ d, reload, editable }: TabProps) {
       {shown.length === 0 ? <Empty title="No tasks match.">Clear a filter to see more of the plan.</Empty>
         : view === "list" ? <ListView d={d} tasks={shown} editable={editable} api={api} onOpen={setOpen} /> : <Board d={d} tasks={shown} editable={editable} api={api} onOpen={setOpen} />}
       {editable && <AddTask d={d} api={api} />}
+      {editable && <ImportTasks d={d} reload={reload} />}
       {open && <Drawer d={d} task={d.tasks.find((t) => t.key === open)} editable={editable} api={api} onClose={() => setOpen(null)} />}
     </>
   );
