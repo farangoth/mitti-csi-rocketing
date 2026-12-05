@@ -53,6 +53,16 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     await p.getByRole("button", { name: "List", exact: true }).click();
     await p.getByLabel("Title", { exact: true }).fill("Send the training invite"); await p.getByRole("button", { name: "Add task" }).click();
     await p.waitForSelector("text=Send the training invite");
+    if (name !== "phone") {
+      await p.evaluate(() => { location.hash = "#gantt-AC-90001"; }); await p.waitForSelector("svg g.bar > g");
+      await p.getByRole("button", { name: "Days", exact: true }).click(); await p.waitForTimeout(300);
+      const bars = await p.$$("svg g.bar > g"); const bar = await bars[3].$("rect"); const bb = await bar.boundingBox();
+      await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.mouse.down(); await p.mouse.move(bb.x + bb.width / 2 + 150, bb.y + bb.height / 2, { steps: 10 }); await p.mouse.up();
+      await p.waitForTimeout(800);
+      const gmsg = (await p.locator("[aria-live=polite]").allInnerTexts()).join(" | ");
+      must(gmsg.length > 0, `${name}: gantt drag answered (${gmsg.slice(0, 70)})`);
+      await p.screenshot({ path: `${out}/gantt-${name}.png`, fullPage: true });
+    }
     await p.evaluate(() => { location.hash = "#raid-AC-90001"; }); await p.waitForSelector("text=Add an item");
     await p.getByLabel("Title", { exact: true }).fill("Site access may slip");
     await p.getByRole("button", { name: "Add item" }).click(); await p.waitForSelector("text=R-01", { timeout: 8000 }).catch(async (e) => { console.log("RAID page:", (await p.locator("main").innerText()).slice(0, 900)); throw e; });

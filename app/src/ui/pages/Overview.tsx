@@ -10,6 +10,7 @@ import type { PlanTask } from "../../engine/types";
 import { asText } from "../../lib/untrusted";
 import { PROJECT_TABS, hrefFor, type ProjectTab } from "../router";
 import { PlanPage } from "./Plan";
+import { GanttPage } from "./Gantt";
 import { RaidPage } from "./Raid";
 import { RaciPage } from "./Raci";
 import { PeoplePage } from "./People";
@@ -45,8 +46,8 @@ function ProjectPage({ d, reload, tab }: { d: Loaded; reload: () => Promise<void
   const customer = mode === p.key;
   useEffect(() => () => setCustomerMode(null), [p.key]); // leaving the project turns the mode off (5.13)
   const editable = can(s.role.role, "editPlan", { own: p.ownerId === s.sf?.id, admin: s.isAdmin });
-  const tabs = customer ? PROJECT_TABS.filter(([t]) => t !== "people") : PROJECT_TABS;
-  const visibleTab: ProjectTab = customer && tab === "people" ? "overview" : tab;
+  const tabs = customer ? PROJECT_TABS.filter(([t]) => t !== "people" && t !== "gantt") : PROJECT_TABS;
+  const visibleTab: ProjectTab = customer && (tab === "people" || tab === "gantt") ? "overview" : tab;
   return (
     <>
       {customer && <div className="customer-banner" role="status">Customer view is on. Internal information is hidden.</div>}
@@ -62,6 +63,7 @@ function ProjectPage({ d, reload, tab }: { d: Loaded; reload: () => Promise<void
           {!editable && <Banner tone="info">You can view this project. Only its owner, managers, and admins can change it.</Banner>}
           {tab === "overview" && <View d={d} reload={reload} />}
           {tab === "plan" && <PlanPage d={d} reload={reload} editable={editable} />}
+          {tab === "gantt" && <GanttPage d={d} reload={reload} editable={editable} />}
           {tab === "raid" && <RaidPage d={d} reload={reload} editable={editable} />}
           {tab === "raci" && <RaciPage d={d} reload={reload} editable={editable} />}
           {tab === "people" && <PeoplePage d={d} reload={reload} editable={editable} />}
