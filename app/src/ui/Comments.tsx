@@ -33,7 +33,7 @@ export function Comments({ projectKey, taskKey, editable }: { projectKey: string
     <section aria-labelledby={`h-cm-${taskKey}`}>
       <h3 id={`h-cm-${taskKey}`}>Comments <span className="badge idle">Internal</span></h3>
       {list === null ? <p className="muted">Loading comments.</p> : list.length === 0 ? <p className="muted">No comments yet. Add one to leave a note for the team. It is never shown to the customer.</p>
-        : <ul>{list.map((c) => <li key={c.id}>{asText(c.text)} <span className="muted">· {asText(c.byName)}{c.at ? `, ${fmtDate(c.at.slice(0, 10))}` : ""}</span> {editable && <button type="button" className="link" onClick={() => void archive(c.id)}>Archive</button>}</li>)}</ul>}
+        : <ul>{list.map((c) => <li key={c.id}>{asText(c.text)} <span className="muted">· {asText(c.byName)}{c.at ? `, ${fmtDate(c.at.slice(0, 10))}` : ""}</span> {editable && <button type="button" className="link" aria-label={`Archive comment: ${c.text.slice(0, 40)}`} onClick={() => void archive(c.id)}>Archive</button>}</li>)}</ul>}
       {editable && <div className="form"><label>Add a comment<textarea rows={2} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} /></label><div className="actions"><button type="button" onClick={() => void add()}>Add comment</button></div></div>}
       {msg && <p role="status" className="muted">{msg} {undo && <button type="button" className="link" onClick={() => void restore()}>Undo</button>}</p>}
     </section>

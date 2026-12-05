@@ -11,7 +11,7 @@ import { asText, safeHttpsUrl } from "../../lib/untrusted";
 import { use } from "../../lib/claude";
 import { csvCell } from "../../domain/filters";
 import { addDays } from "../../domain/timesheet";
-import { exportTimeOf, listDirectory, type DirectoryEntry } from "../../domain/timeExport";
+import { exportTimeOf, listDirectory, logTimeExport, type DirectoryEntry } from "../../domain/timeExport";
 
 /** Team, 5.19: people, workload for the next four weeks (not capped at 100 percent), and AC Requests with no owner. Managers and admins only. */
 export function Team() {
@@ -23,20 +23,24 @@ export function Team() {
   const [region, setRegion] = useState("");
   const [dir, setDir] = useState<DirectoryEntry[] | null>(null);
   const [who, setWho] = useState(""); const [from, setFrom] = useState(() => addDays(s.today, -27)); const [to, setTo] = useState(s.today);
+  const [exporting, setExporting] = useState(false);
   const [tmsg, setTmsg] = useState<{ tone: "info" | "err"; text: string } | null>(null);
   useEffect(() => { if (!allowed || !s.store) return; let on = true; listDirectory(s.store).then((x) => on && setDir(x)).catch(() => on && setDir([])); return () => { on = false; }; }, [allowed, s.store]);
   async function exportTime() {
-    const e = dir?.find((x) => x.id === who); if (!e || !s.store || !s.userId) return;
+    const e = dir?.find((x) => x.id === who); if (!allowed || !e || !s.store || !s.userId || exporting) return;
     if (from > to) { setTmsg({ tone: "err", text: "The start date is after the end date. Swap them and try again." }); return; }
     const dl = await use("downloads");
     if (!dl) { setTmsg({ tone: "err", text: "Downloads are not available to this page, so the file could not be saved." }); return; }
+    setExporting(true);
     try {
-      const r = await exportTimeOf(s.store, e, from, to, { id: s.userId, name: s.name }, new Date().toISOString(), csvCell);
+      const r = await exportTimeOf(s.store, e, from, to, csvCell);
       if (r.entries === 0) { setTmsg({ tone: "info", text: `${e.name} has no logged hours between those dates. Nothing was saved.` }); return; }
       const file = `time-${e.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "person"}.csv`;
       await dl.save({ filename: file, data: r.csv });
+      await logTimeExport(s.store, e, from, to, { id: s.userId, name: s.name }, new Date().toISOString(), r.entries);
       setTmsg({ tone: "info", text: `Saved ${file} with ${r.entries} entries. The export is logged with your name.` });
     } catch (err) { setTmsg({ tone: "err", text: `The file was not saved. ${err instanceof Error ? err.message : ""} Try again.`.replace("  ", " ") }); }
+    finally { setExporting(false); }
   }
   useEffect(() => {
     if (!allowed || !s.store || !data.rows) return;

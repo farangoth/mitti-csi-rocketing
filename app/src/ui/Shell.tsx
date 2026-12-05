@@ -52,8 +52,8 @@ export function Shell(): ReactNode {
             {route.name === "team" && <Team />}
             {route.name === "reports" && <Reports />}
             {route.name === "templates" && <Templates />}
-            {route.name === "start" && <StartProject sfId={route.sfId} />}
-            {route.name === "project" && <Overview projectKey={route.key} tab={route.tab} />}
+            {route.name === "start" && <StartProject key={route.sfId} sfId={route.sfId} />}
+            {route.name === "project" && <Overview key={route.key} projectKey={route.key} tab={route.tab} />}
             {(route.name === "checks" || route.name === "engine" || route.name === "gantt") && <Checks route={route.name} />}
           </>
         )}

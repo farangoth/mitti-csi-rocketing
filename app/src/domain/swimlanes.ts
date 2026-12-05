@@ -2,7 +2,7 @@ import type { PlanTask } from "../engine/types";
 
 export type LaneBy = "none" | "owner" | "phase" | "group";
 export const LANE_OPTIONS: [LaneBy, string][] = [["none", "No lanes"], ["owner", "Owner"], ["phase", "Phase"], ["group", "Group"]];
-const PHASES = ["", "Initiate", "Design", "Build", "Deploy", "Handover"];
+const PHASES = ["", "Initiate", "Design", "Build", "Deploy", "Transition"];
 
 export interface Lane { id: string; label: string; tasks: PlanTask[] }
 

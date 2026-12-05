@@ -53,7 +53,7 @@ export function readImport(text: string, existing: PlanTask[]): { rows: ImportRo
 }
 
 /** Adds the valid rows one after another, so each one is scheduled after the last. Returns one combined change to save. */
-export function applyImport(all: PlanTask[], projectKey: string, rows: ImportRow[], ctx: { today: ISODate; projectStart: ISODate }): Applied & { added: string[] } {
+export function applyImport(all: PlanTask[], projectKey: string, rows: ImportRow[], ctx: { today: ISODate; projectStart: ISODate; reserved?: string[] }): Applied & { added: string[] } {
   let tasks = all; const changed = new Map<string, PlanTask>(); const before = new Map<string, PlanTask>(); const added: string[] = [];
   for (const r of rows.filter((x) => !x.error && x.phase !== null)) {
     const a = addTask(tasks, projectKey, { title: r.title, phase: r.phase!, group: r.group, owner: r.owner, duration: r.duration, internal: r.internal, predecessors: r.predecessors }, ctx);

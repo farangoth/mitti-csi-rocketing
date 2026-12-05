@@ -25,14 +25,14 @@ export interface CustomerSource {
 }
 export function toCustomerView(src: CustomerSource): CustomerView {
   const s = src.project.summary;
-  const personName = (id: string) => (id === "owner" ? src.project.ownerName : src.people.find((p) => p.id === id)?.name ?? "");
+  const personName = (id: string) => (id === "owner" ? src.project.ownerName : src.people.find((p) => p.id === id && p.active !== false)?.name ?? "");
   return {
     account: src.project.account, key: src.project.key, phaseName: s.phaseName, completion: s.completion, rag: s.rag,
     goLive: { forecast: s.goLiveForecast, target: s.goLiveTarget, gap: s.goLiveGap },
     handover: { forecast: s.handoverForecast, target: s.handoverTarget, gap: s.handoverGap },
-    tasks: src.tasks.filter((t) => !t.internal && !t.archived && t.status !== "Cancelled").map((t) => ({ key: t.key, title: t.title, phase: t.phase, group: t.group, owner: t.owner, status: t.status, start: t.start, end: t.end, milestone: t.kind === "milestone" })),
+    tasks: src.tasks.filter((t) => t.internal === false && !t.archived && t.status !== "Cancelled").map((t) => ({ key: t.key, title: t.title, phase: t.phase, group: t.group, owner: t.owner, status: t.status, start: t.start, end: t.end, milestone: t.kind === "milestone" })),
     nextSteps: src.nextsteps.filter((n) => n.customerVisible === true).map((n) => ({ text: str(n.text), owner: str(n.owner), due: str(n.due) })),
-    raid: src.raid.filter((r) => r.internal !== true && r.archived !== true).map((r) => ({ key: str(r.key), type: str(r.type), title: str(r.title), owner: str(r.owner), due: str(r.due), status: str(r.status) })),
+    raid: src.raid.filter((r) => r.internal === false && r.archived !== true).map((r) => ({ key: str(r.key), type: str(r.type), title: str(r.title), owner: str(r.owner), due: str(r.due), status: str(r.status) })),
     raci: src.raci.filter((r) => r.archived !== true).map((r) => ({ label: str(r.label), cells: Object.entries((r.cells ?? {}) as Rec).filter(([, v]) => typeof v === "string" && v).map(([k, v]) => ({ person: personName(k), value: str(v) })).filter((c) => c.person) })),
   };
 }

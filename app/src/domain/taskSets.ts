@@ -38,13 +38,13 @@ export function readSet(id: string, d: unknown): TaskSet | null {
   for (const [i, r] of (o.rows as Record<string, unknown>[]).slice(0, MAX_SET_ROWS).entries()) {
     if (!r || typeof r.title !== "string" || !r.title.trim() || ![1, 2, 3, 4, 5].includes(r.phase as number)) return null;
     const dur = Number(r.duration);
-    rows.push({ title: r.title.slice(0, 200), phase: r.phase as Phase, group: typeof r.group === "string" && r.group ? r.group.slice(0, 80) : "Imported tasks", owner: typeof r.owner === "string" ? (r.owner as Team) : "", duration: Number.isInteger(dur) && dur >= 1 && dur <= 260 ? dur : 1, internal: r.internal === true, after: Array.isArray(r.after) ? (r.after as unknown[]).filter((x): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) < i) : [] });
+    rows.push({ title: r.title.slice(0, 200), phase: r.phase as Phase, group: typeof r.group === "string" && r.group ? r.group.slice(0, 80) : "Imported tasks", owner: typeof r.owner === "string" && ["COM", "CSE", "CDA", "Customer", "AE", "CSM", "Partner"].includes(r.owner) ? (r.owner as Team) : "", duration: Number.isInteger(dur) && dur >= 1 && dur <= 260 ? dur : 1, internal: r.internal === true, after: Array.isArray(r.after) ? (r.after as unknown[]).filter((x): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) < i) : [] });
   }
   return rows.length ? { id, name: o.name.slice(0, 80), kind: "personal", rows } : null;
 }
 
 /** Adds every row of the set after the existing tasks. Returns the new keys and one combined change. */
-export function applySet(all: PlanTask[], projectKey: string, set: TaskSet, ctx: { today: ISODate; projectStart: ISODate }): Applied & { added: string[] } {
+export function applySet(all: PlanTask[], projectKey: string, set: TaskSet, ctx: { today: ISODate; projectStart: ISODate; reserved?: string[] }): Applied & { added: string[] } {
   let tasks = all; const changed = new Map<string, PlanTask>(); const before = new Map<string, PlanTask>(); const added: string[] = [];
   for (const r of set.rows) {
     const a = addTask(tasks, projectKey, { title: r.title, phase: r.phase, group: r.group, owner: r.owner, duration: r.duration, internal: r.internal, predecessors: r.after.map((i) => added[i]).filter((k): k is string => !!k) }, ctx);

@@ -35,12 +35,12 @@ export async function fetchSources(mcp: McpCap, i: { account: string; domains: s
 }
 
 const base = (key: string) => `projects/${key}/signals`;
-export const sinceFor = (last: string | null, today: ISODate): ISODate => (last ? last.slice(0, 10) : addDays(today, -14));
+export const sinceFor = (last: string | null, today: ISODate): ISODate => (last ? addDays(last.slice(0, 10), -1) : addDays(today, -14)) // one day back, because the sources differ on whether the date is included. Signals are saved once by id, so repeats are dropped.;
 
 export async function loadSignals(store: Store, key: string): Promise<{ signals: Signal[]; lastScan: string | null }> {
   const docs = await listLive(store, base(key));
   const meta = await store.get(`projects/${key}/meta/signals`);
-  const lastScan = typeof (meta?.data as { lastScan?: unknown } | undefined)?.lastScan === "string" ? ((meta!.data as { lastScan: string }).lastScan) : null;
+  const lastScan = typeof meta?.lastScan === "string" ? meta.lastScan : null;
   return { signals: docs.map((d) => d.data as unknown as Signal).sort((a, b) => b.score - a.score), lastScan };
 }
 /** New signals are saved once. A signal that was dismissed earlier is never put back (5.25). Only the excerpt and the link are kept, never the transcript or email body. */

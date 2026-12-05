@@ -115,7 +115,7 @@ export interface SeedResult { template: "created" | "updated" | "unchanged"; row
 export async function seedTemplates(store: Store, now: () => string = () => new Date().toISOString()): Promise<SeedResult> {
   const t = ONBOARDING_TEMPLATE;
   const existing = await store.get(`templates/${t.id}`);
-  const same = existing && existing.version === t.version && existing.rowCount === t.rows.length;
+  const same = existing && ((existing.version as number) > t.version || (existing.version === t.version && existing.rowCount === t.rows.length)); // never overwrite a version published from the editor
   if (!same) {
     await store.put(`templates/${t.id}`, { id: t.id, offering: t.offering, tiers: t.tiers, version: t.version, status: t.status, rowCount: t.rows.length, seededAt: now() });
     for (const [order, row] of t.rows.entries()) await store.put(`templates/${t.id}/rows/${row.key}`, { ...row, order });

@@ -25,9 +25,13 @@ export async function listDirectory(store: Store): Promise<DirectoryEntry[]> {
     .filter((e) => e.id && e.name).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export async function exportTimeOf(store: Store, e: DirectoryEntry, from: ISODate, to: ISODate, by: { id: string; name: string }, now: string, csvCell: (v: unknown) => string): Promise<{ csv: string; entries: number }> {
+export async function exportTimeOf(store: Store, e: DirectoryEntry, from: ISODate, to: ISODate, csvCell: (v: unknown) => string): Promise<{ csv: string; entries: number }> {
   const weeks = (await store.list(`time/${e.id}/weeks`)).map((x) => x.data as { entries?: Entries });
   const rows = inRange(flatten(weeks), from, to);
-  await store.put(`timeExports/${crypto.randomUUID()}`, { by: by.id, byName: by.name, of: e.id, ofName: e.name, from, to, entries: rows.length, at: now }, { log: false });
   return { csv: timeCsvFor(e.name, rows, csvCell), entries: rows.length };
+}
+
+/** Written after the file is saved, so the log only ever says what was really exported. */
+export async function logTimeExport(store: Store, e: DirectoryEntry, from: ISODate, to: ISODate, by: { id: string; name: string }, now: string, entries: number): Promise<void> {
+  await store.put(`timeExports/${crypto.randomUUID()}`, { by: by.id, byName: by.name, of: e.id, ofName: e.name, from, to, entries, at: now }, { log: false });
 }

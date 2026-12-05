@@ -8,7 +8,7 @@ export async function raiseIssue(store: Store, projectKey: string, t: PlanTask):
   const items = (await listLive(store, `projects/${projectKey}/raid`)).map((d) => d.data as { key?: string; type?: string; status?: string; linkedTasks?: string[] });
   const open = items.find((i) => i.type === "Issue" && i.status !== "Closed" && (i.linkedTasks ?? []).includes(t.key));
   if (open?.key) return { key: open.key, created: false };
-  const key = nextRaidKey(items.map((i) => String(i.key ?? "")), "Issue");
+  const key = nextRaidKey((await store.list(`projects/${projectKey}/raid`)).map((d) => d.id), "Issue"); // archived items count too
   await store.put(`projects/${projectKey}/raid/${key}`, { key, type: "Issue", title: `Blocked: ${t.title}`.slice(0, 200), owner: "", due: "", status: "Open", internal: true, mitigation: t.reason ?? "", linkedTasks: [t.key] });
   return { key, created: true };
 }

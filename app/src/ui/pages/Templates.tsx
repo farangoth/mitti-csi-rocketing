@@ -6,7 +6,7 @@ import { ONBOARDING_TEMPLATE } from "../../engine/seed/onboarding";
 import { generatePlan } from "../../engine/generator";
 import { referenceSetup } from "../../engine/fixtures";
 import { TIERS, type Phase, type Plan, type Team, type Template, type TemplateRow, type Tier } from "../../engine/types";
-import { blankRow, diffRows, moveRow, parsePreds, PHASES, publishTemplate, TEAMS, validateRows } from "../../domain/templateEdit";
+import { blankRow, diffRows, moveRow, parsePreds, PHASES, publishTemplate, TEAMS, TemplateError, validateRows } from "../../domain/templateEdit";
 import { asText } from "../../lib/untrusted";
 import { Badge, Banner, Empty, Loading, fmtDate } from "../components";
 
@@ -40,7 +40,8 @@ export function Templates() {
       if (live) { setTpl({ t, source, updatedAt, updatedBy }); setRows(t.rows); }
     })();
     return () => { live = false; };
-  }, [s.store]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!s.store, s.userId]); // a refreshed session must not throw away unpublished edits
 
   const problems = useMemo(() => validateRows(rows), [rows]);
   const changes = useMemo(() => (tpl ? diffRows(tpl.t.rows, rows) : []), [tpl, rows]);
@@ -72,7 +73,7 @@ export function Templates() {
       setMsg({ tone: "info", text: `Version ${r.version} is published with ${r.rows} rows. New projects use it. Existing projects keep the plan they have.` });
     } catch (e) {
       console.warn("Template publish failed", e);
-      setMsg({ tone: "err", text: e instanceof Error && /not a row|loop|share the key|no title|no group|waits for|duration|effort|phase|first or last/.test(e.message) ? e.message : "The template was not published. Only the artifact owner can publish templates. Nothing was changed. Ask the owner, or try again." });
+      setMsg({ tone: "err", text: e instanceof TemplateError ? e.message : "The template was not published. Only the artifact owner can publish templates. Nothing was changed. Ask the owner, or try again." });
     } finally { setBusy(false); }
   }
 

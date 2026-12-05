@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useSession } from "../session";
 import { listLive } from "../../engine/store";
 import { Badge, Banner, Empty, Loading, fmtDate } from "../components";
@@ -21,6 +21,7 @@ export function RaidPage({ d, editable }: TabProps) {
   const s = useSession();
   const [items, setItems] = useState<RaidItem[] | null>(null);
   const [err, setErr] = useState(""); const [msg, setMsg] = useState(""); const [last, setLast] = useState("");
+  const adding = useRef(false);
   const [tab, setTab] = useState<string>("All");
   const [f, setF] = useState({ type: "Risk", title: "", owner: "", due: "", probability: 3, impact: 3, mitigation: "", internal: true });
   const load = useCallback(async () => {
@@ -34,10 +35,14 @@ export function RaidPage({ d, editable }: TabProps) {
   async function add() {
     if (!s.store) return;
     if (!f.title.trim()) { setMsg("Write a title before you add the item."); return; }
-    const key = nextKey(items!, f.type);
+    if (adding.current) return; adding.current = true;
+    let key: string;
+    try { key = nextKey((await s.store.list(`projects/${d.project.key}/raid`)).map((x) => ({ key: x.id })), f.type); } // archived items count too, so a key is never reused
+    catch { adding.current = false; setMsg("The item was not saved. Nothing was changed. Try again."); return; }
     const data = { key, type: f.type, title: f.title.trim().slice(0, 200), owner: f.owner.trim().slice(0, 80), due: f.due, status: "Open", internal: f.internal, ...(f.type === "Risk" ? { probability: f.probability, impact: f.impact, mitigation: f.mitigation.slice(0, 500) } : {}), linkedTasks: [] };
     try { await s.store.put(`projects/${d.project.key}/raid/${key}`, data); setMsg(`${key} added.`); setF({ ...f, title: "", mitigation: "" }); await load(); }
     catch (e) { setMsg(`The item was not saved. ${e instanceof Error ? e.message : String(e)} Try again.`); }
+    finally { adding.current = false; }
   }
   async function patch(i: RaidItem, p: Partial<RaidItem>) {
     if (!s.store) return;

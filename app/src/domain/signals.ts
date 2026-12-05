@@ -81,6 +81,9 @@ export function parseSignals(raw: unknown, tasks: PlanTask[], raid: { title: str
     const one = parseAnswer({ summary: "s", options: [{ title: "s", changes: [{ ...s, reason: str(s.reason) }] }] }, tasks, ctx, raid.map((r) => r.key ?? "").filter(Boolean));
     const sug = one.options[0]?.changes[0];
     if (!sug) { dropped.push(...one.dropped); continue; }
+    const a = sug.apply, ch = a.kind === "plan" ? Object.keys(a.change) : [];
+    const allowed = a.kind === "raid" || a.kind === "raidUpdate" || a.kind === "nextStep" || (a.kind === "plan" && ch.every((k) => k === "owner" || k === "end" || k === "earliestStart" || (k === "status" && a.change.status === "Done")));
+    if (!allowed) { dropped.push(`A signal from "${src.title}" asked for a change that signals are not allowed to make.`); continue; }
     if (sug.apply.kind === "raid" && seen.has(sug.apply.title.trim().toLowerCase())) { dropped.push(`"${sug.apply.title}" already exists in RAID.`); continue; }
     if (sug.apply.kind === "raid") seen.add(sug.apply.title.trim().toLowerCase());
     const score = typeof s.score === "number" && s.score >= 0 && s.score <= 1 ? s.score : conf === "high" ? 0.9 : conf === "medium" ? 0.6 : 0.3;

@@ -8,6 +8,12 @@ import { PHASE_NAMES } from "../../domain/summary";
 import type { TabProps } from "./Overview";
 import type { ProjectTab } from "../router";
 
+/** Reads RAID and RACI now and builds the customer view. Used right before anything is sent out, so a change made a minute ago is never missed. */
+export async function loadCustomerView(store: NonNullable<ReturnType<typeof useSession>["store"]>, d: TabProps["d"]): Promise<CustomerView> {
+  const [raid, raci, project] = await Promise.all([listLive(store, `projects/${d.project.key}/raid`), listLive(store, `projects/${d.project.key}/raci`), store.get(`projects/${d.project.key}`)]);
+  return toCustomerView({ project: (project as typeof d.project | null) ?? d.project, tasks: d.tasks, nextsteps: d.nextsteps as never, raid: raid.map((x) => x.data), raci: raci.map((x) => x.data), people: d.people as never });
+}
+
 /** Everything here renders from the CustomerView projection and nothing else (2.6). */
 export function useCustomerView(d: TabProps["d"]): CustomerView | null {
   const s = useSession();

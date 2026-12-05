@@ -42,7 +42,7 @@ export function TaskSets({ d, reload }: Pick<TabProps, "d" | "reload">) {
     if (!s.store || !chosen || busy) return;
     setBusy(true);
     try {
-      const a = applySet(d.tasks, d.project.key, chosen, { today: s.today, projectStart: d.project.startDate });
+      const a = applySet(d.tasks, d.project.key, chosen, { today: s.today, projectStart: d.project.startDate, reserved: d.taskKeys });
       await commitChange(s.store, d.project, a, `Added the set "${chosen.name}" (${a.added.length} tasks)`, s.today);
       setMsg({ tone: "info", text: `Added ${a.added.length} ${a.added.length === 1 ? "task" : "tasks"} from "${chosen.name}". Each one can be archived from its details.` });
       setPick(""); await reload(); data.reload();

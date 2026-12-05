@@ -1,6 +1,8 @@
 import type { Store } from "../engine/store";
 import type { Phase, Team, Template, TemplateRow, Tier } from "../engine/types";
 import { TIERS } from "../engine/types";
+import { generatePlan } from "../engine/generator";
+import { referenceSetup } from "../engine/fixtures";
 
 /** Template editing, 5.16. Pure checks first, so a broken template can never be published. Rows are never removed (rule 1). */
 export const TEAMS: Team[] = ["COM", "CSE", "CDA", "Customer", "AE", "CSM", "Partner", ""];
@@ -53,6 +55,15 @@ export function validateRows(rows: TemplateRow[]): string[] {
   };
   for (const r of rows) visit(r.key, []);
   if (cyc) out.push(`These rows wait for each other in a loop: ${cyc}. Break the loop by removing one predecessor.`);
+  if (out.length === 0) {
+    for (const key of ["golive", "handed-over"]) if (!keys.has(key)) out.push(`The template needs the row "${key}". The plan dates and the gap to target depend on it. Add it back, or restore the title and keys.`);
+  }
+  if (out.length === 0) {
+    for (const t of TIERS) {
+      try { generatePlan({ id: "check", offering: "Onboarding", tiers: TIERS, version: 0, status: "draft", rows }, referenceSetup(t)); }
+      catch (e) { out.push(`A ${t} plan cannot be built from these rows. ${e instanceof Error ? e.message : ""} Check the predecessors and keys.`.replace("  ", " ")); break; }
+    }
+  }
   return out;
 }
 
@@ -99,6 +110,8 @@ export function moveRow(rows: TemplateRow[], key: string, by: -1 | 1): TemplateR
   return next;
 }
 
+/** An error whose message is safe and useful to show as it is. */
+export class TemplateError extends Error {}
 export interface PublishResult { version: number; rows: number }
 
 /**
@@ -107,7 +120,9 @@ export interface PublishResult { version: number; rows: number }
  */
 export async function publishTemplate(store: Store, t: Template, rows: TemplateRow[], who: { id: string; name: string }, now: string): Promise<PublishResult> {
   const problems = validateRows(rows);
-  if (problems.length) throw new Error(problems[0]);
+  if (problems.length) throw new TemplateError(problems[0]!);
+  const live = await store.get(`templates/${t.id}`);
+  if (live && typeof live.version === "number" && live.version !== t.version) throw new TemplateError(`Someone has published version ${live.version} since you opened this page. Reload the page, then make your edits again. Nothing was changed.`);
   const version = t.version + 1;
   await store.put(`templates/${t.id}/versions/${t.version}`, { version: t.version, rows: JSON.stringify(t.rows), savedAt: now });
   for (const [order, row] of rows.entries()) await store.put(`templates/${t.id}/rows/${row.key}`, { ...row, order });

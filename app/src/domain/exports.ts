@@ -12,7 +12,7 @@ const line = (s: string) => s.replace(/\s*[—–]\s*/g, ", ").replace(/\s+/g, "
 export interface Mail { subject: string; body: string; to: string[] }
 
 /** Plain text only (Gmail's `body` must not hold Markdown). The user reviews and sends it themselves (D23). */
-export function emailSummary(v: CustomerView, from: { name: string }, recipients: { name: string; email: string }[] = []): Mail {
+export function emailSummary(v: CustomerView, from: { name: string }, recipients: { name: string; email: string }[] = [], today: string = new Date().toISOString().slice(0, 10)): Mail {
   const upcoming = v.tasks.filter((t) => t.milestone && t.status !== "Done").sort((a, b) => a.end.localeCompare(b.end)).slice(0, 5);
   const raci = v.raci.filter((r) => r.cells.some((c) => c.value === "A" || c.value === "R")).slice(0, 8);
   const valid = recipients.filter((r) => safeEmail(r.email) !== null);
@@ -28,7 +28,7 @@ export function emailSummary(v: CustomerView, from: { name: string }, recipients
   if (upcoming.length) { out.push("Upcoming milestones", ...upcoming.map((m) => `- ${line(m.title)}, ${dateText(m.end)}`), ""); }
   if (raci.length) { out.push("Who does what", ...raci.map((r) => `- ${line(r.label)}: ${r.cells.filter((c) => c.value === "A" || c.value === "R").map((c) => `${line(c.person)} (${c.value === "A" ? "accountable" : "responsible"})`).join(", ")}`), ""); }
   out.push("Tell me if anything here looks different from your view and I will update the plan.", "", "Best regards,", line(from.name));
-  return { subject: line(`${v.account}: implementation update, ${dateText(new Date().toISOString().slice(0, 10))}`), body: out.join("\n"), to: recipients.map((r) => safeEmail(r.email)).filter((e): e is string => e !== null) };
+  return { subject: line(`${v.account}: implementation update, ${dateText(today)}`), body: out.join("\n"), to: recipients.map((r) => safeEmail(r.email)).filter((e): e is string => e !== null) };
 }
 
 /** Copy MAP (D23): phases as groups, then next steps and milestones with owner and date. Pasted into Trumpet by the user. */

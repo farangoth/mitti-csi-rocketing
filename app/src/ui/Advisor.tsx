@@ -5,7 +5,7 @@ import { loadProject } from "../domain/projects";
 import { ACTIONS, AdvisorError, buildCustomerUpdatePrompt, buildPrompt, parseAnswer, parseCustomerUpdate, type CustomerUpdate, type AdvisorAction, type AdvisorAnswer, type Suggestion } from "../domain/advisor";
 import { applySuggestion } from "../domain/advisorApply";
 import { GMAIL, use, type SampleCap, type SampleError } from "../lib/claude";
-import { useCustomerView } from "./pages/Customer";
+import { loadCustomerView } from "./pages/Customer";
 import { Banner, Empty } from "./components";
 import { asText } from "../lib/untrusted";
 
@@ -35,7 +35,6 @@ export function Advisor({ d, reload, onClose }: { d: Loaded; reload: () => Promi
   const [request, setRequest] = useState("");
   const [mail, setMail] = useState<CustomerUpdate | null>(null);
   const [note, setNote] = useState("");
-  const customer = useCustomerView(d);
   const ctl = useRef<AbortController | null>(null);
   useEffect(() => { let on = true; void use("sample").then((x) => on && setSample(() => x)); return () => { on = false; ctl.current?.abort(); }; }, []);
 
@@ -43,13 +42,14 @@ export function Advisor({ d, reload, onClose }: { d: Loaded; reload: () => Promi
     if (!sample || !s.store) return;
     const c = new AbortController(); ctl.current = c;
     if (action === "adapt" && !request.trim()) { setErr("Describe the change first, for example: The customer delays Build by two weeks."); return; }
-    if (action === "customerUpdate" && !customer) { setErr("The customer view is still loading. Try again in a moment."); return; }
-    setBusy(true); setErr(""); setAns(null); setDone({}); setMail(null); setNote("");
+    
+    setBusy(true); setErr(""); setAns(null); setDone({}); setMail(null); setNote(""); inflight.current.clear();
     try {
       const p = d.project;
       const tier = ACTIONS.find((a) => a.id === action)!.tier;
       if (action === "customerUpdate") {
-        const raw = await sample.json(buildCustomerUpdatePrompt(customer, s.today, s.name || "the project owner"), { signal: c.signal, modelTier: tier, cache: false });
+        const fresh = await loadCustomerView(s.store, d); // read again now, so a RAID item made internal a moment ago is left out
+        const raw = await sample.json(buildCustomerUpdatePrompt(fresh, s.today, s.name || "the project owner"), { signal: c.signal, modelTier: tier, cache: false });
         setMail(parseCustomerUpdate(raw)); return;
       }
       const raid = (await listLive(s.store, `projects/${p.key}/raid`)).map((x) => x.data as { key: string; type: string; title: string; owner?: string; status: string; probability?: number; impact?: number });
@@ -69,14 +69,17 @@ export function Advisor({ d, reload, onClose }: { d: Loaded; reload: () => Promi
   }
 
   /** Re-reads the project before each change, so two changes in a row see each other (and a stale page cannot overwrite newer work). */
+  const inflight = useRef(new Set<string>());
   async function apply(id: string, sug: Suggestion): Promise<boolean> {
-    if (!s.store) return false;
+    if (!s.store || inflight.current.has(id) || done[id] === "ok") return done[id] === "ok";
+    inflight.current.add(id);
     try {
       const cur = await loadProject(s.store, d.project.key);
       if (!cur) throw new Error("The project could not be read.");
       await applySuggestion(s.store, cur.project, cur.tasks, sug, s.today, cur.nextsteps.length);
       setDone((x) => ({ ...x, [id]: "ok" })); return true;
     } catch (e) { setDone((x) => ({ ...x, [id]: e instanceof Error ? e.message : "This change could not be applied." })); return false; }
+    finally { inflight.current.delete(id); }
   }
   async function applyAll(oi: number) {
     const o = ans?.options[oi]; if (!o) return;

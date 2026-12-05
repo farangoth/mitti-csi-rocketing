@@ -89,7 +89,7 @@ function MyTasks({ keys }: { keys: string[] }) {
       {err && <Banner>{err}</Banner>}
       {note && <p role="status">{note}</p>}
       {tasks === null ? <Loading what="your tasks" /> : tasks.length === 0 ? <Empty title="No open tasks.">Your next Mitti tasks from your open projects appear here, soonest first.</Empty>
-        : <><ul>{tasks.map((t) => <li key={t.key}><a href={`#project-${t.projectKey}`}>{asText(t.projectKey)}</a> {asText(t.title)} <span className="muted">· due {fmtShort(t.end)}</span> {isOverdue(t, s.today) && <Badge tone="err">Overdue</Badge>} {t.status !== "In progress" && <button type="button" className="link" onClick={() => void mark(t, "In progress")}>Start</button>} <button type="button" className="link" onClick={() => void mark(t, "Done")}>Mark done</button></li>)}</ul><p className="muted">Showing your next {tasks.length}. Use the Plan tab for blocked or cancelled tasks, which need a reason.</p></>}
+        : <><ul>{tasks.map((t) => <li key={t.key}><a href={`#project-${t.projectKey}`}>{asText(t.projectKey)}</a> {asText(t.title)} <span className="muted">· due {fmtShort(t.end)}</span> {isOverdue(t, s.today) && <Badge tone="err">Overdue</Badge>} {t.status !== "In progress" && <button type="button" className="link" aria-label={`Start ${t.title}`} onClick={() => void mark(t, "In progress")}>Start</button>} <button type="button" className="link" aria-label={`Mark ${t.title} done`} onClick={() => void mark(t, "Done")}>Mark done</button></li>)}</ul><p className="muted">Showing your next {tasks.length}. Use the Plan tab for blocked or cancelled tasks, which need a reason.</p></>}
     </section>
   );
 }

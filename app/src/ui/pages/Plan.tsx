@@ -34,15 +34,15 @@ export function usePlan({ d, reload }: Pick<TabProps, "d" | "reload">) {
   const s = useSession(); const data = useData();
   const [msg, setMsg] = useState(""); const [last, setLast] = useState<Last | null>(null); const [busy, setBusy] = useState(false);
   const [ask, setAsk] = useState<{ key: string; status: TaskStatus } | null>(null);
-  const ctx = { today: s.today, projectStart: d.project.startDate };
+  const ctx = { today: s.today, projectStart: d.project.startDate, reserved: d.taskKeys };
 
-  async function run(label: string, make: () => Applied & { key?: string }, requested?: { key: string; status: TaskStatus }) {
-    if (!s.store) { setMsg("The database is not available, so the change was not saved."); return; }
-    if (busy) return;
+  async function run(label: string, make: () => Applied & { key?: string }, requested?: { key: string; status: TaskStatus }): Promise<boolean> {
+    if (!s.store) { setMsg("The database is not available, so the change was not saved."); return false; }
+    if (busy) return false;
     setBusy(true);
     try {
       const a = make();
-      if (a.changed.length === 0) { setMsg("Nothing changed."); return; }
+      if (a.changed.length === 0) { setMsg("Nothing changed."); return false; }
       await commitChange(s.store, d.project, a, label, s.today);
       setLast({ a, added: "key" in a && a.key ? a.key : null, label });
       const moved = a.changed.length - 1;
@@ -50,7 +50,8 @@ export function usePlan({ d, reload }: Pick<TabProps, "d" | "reload">) {
       const auto = requested && got && got !== requested.status ? ` It is ${got}, because ${got === "Ready" ? "its predecessors are done" : "a predecessor is still open"}. Ready is set automatically.` : "";
       setMsg(`${label}.${moved > 0 ? ` ${moved} later ${moved === 1 ? "task was" : "tasks were"} moved.` : ""}${auto}`);
       await reload(); data.reload();
-    } catch (e) { setMsg(e instanceof PlanError ? e.message : `The change was not saved. ${e instanceof Error ? e.message : String(e)} Try again.`); }
+      return true;
+    } catch (e) { setMsg(e instanceof PlanError ? e.message : `The change was not saved. ${e instanceof Error ? e.message : String(e)} Try again.`); return false; }
     finally { setBusy(false); }
   }
   const change = (key: string, c: PlanChange, label?: string) => {
@@ -241,7 +242,7 @@ function AddTask({ d, api }: { d: TabProps["d"]; api: PlanApi }) {
         <label>Owner<select value={owner} onChange={(e) => setOwner(e.target.value as PlanTask["owner"])}>{OWNERS.map((o) => <option key={o}>{o}</option>)}</select></label>
         <label>Working days<input type="number" min={1} value={dur} onChange={(e) => setDur(Number(e.target.value))} /></label>
         <label className="check"><input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} /> Internal only</label>
-        <div className="actions"><button type="button" disabled={api.busy} onClick={() => { void api.add({ title, phase: phase as PlanTask["phase"], group, owner, duration: dur, internal }); setTitle(""); }}>Add task</button></div>
+        <div className="actions"><button type="button" disabled={api.busy} onClick={() => { void api.add({ title, phase: phase as PlanTask["phase"], group, owner, duration: dur, internal }).then((ok) => { if (ok) setTitle(""); }); }}>Add task</button></div>
       </div>
       <p className="muted">The new task starts at the project start date or when its predecessors end. Add predecessors in its details.</p>
     </section>

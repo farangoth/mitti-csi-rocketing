@@ -54,7 +54,7 @@ export function validateDef(raw: unknown): ReportDef {
     if (!["eq", "neq", "gt", "lt"].includes(op)) { problems.push(`The filter operator "${clean(op, 10)}" is not known. Use eq, neq, gt, or lt.`); continue; }
     if (typeof r.value !== "string" && typeof r.value !== "number") { problems.push(`The filter on "${field}" needs a text or number value.`); continue; }
     if ((op === "gt" || op === "lt") && f && !f.num.includes(field)) { problems.push(`The filter "${field}" ${op} needs a number field.`); continue; }
-    filters.push({ field, op: op as Filter["op"], value: typeof r.value === "string" ? clean(r.value, 80) : r.value });
+    filters.push({ field, op: op as Filter["op"], value: typeof r.value === "string" ? r.value.trim().slice(0, 80) : r.value });
   }
   if (problems.length) throw new ReportError(problems);
   return { title, description: clean(o.description, 300), collection: collection as Collection, filters, groupBy, measure: { kind: kind as MeasureKind, field: mField }, visual: visual as Visual, narrative: clean(o.narrative, 600), shared: o.shared === "team" ? "team" : "personal" };

@@ -45,7 +45,7 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     await p.getByRole("button", { name: "Raise an issue" }).click(); await p.waitForSelector("text=already covers this task");
     must(true, `${name}: raising an issue from a blocked task works once`);
     await p.getByLabel("Add a comment").fill("Internal comment text"); await p.getByRole("button", { name: "Add comment" }).click(); await p.waitForSelector("text=Internal comment text", { timeout: 8000 });
-    await p.getByRole("button", { name: "Archive", exact: true }).first().click(); await p.waitForSelector("text=Comment archived."); await p.getByRole("button", { name: "Undo" }).last().click(); await p.waitForSelector("text=Comment restored.");
+    await p.getByRole("button", { name: /^Archive comment/ }).first().click(); await p.waitForSelector("text=Comment archived."); await p.getByRole("button", { name: "Undo" }).last().click(); await p.waitForSelector("text=Comment restored.");
     must(await p.getByText("Internal comment text").first().isVisible(), `${name}: a comment can be added, archived, and restored`);
     await p.getByLabel("Link address").fill("javascript:alert(1)"); await p.getByRole("button", { name: "Add link" }).click(); await p.waitForSelector("text=Links must start with https://");
     await p.getByLabel("Link address").fill("https://docs.example.com/plan-secret-doc"); await p.getByLabel("Link name").fill("Site access form"); await p.getByRole("button", { name: "Add link" }).click(); await p.waitForSelector("text=Link added.", { timeout: 8000 });

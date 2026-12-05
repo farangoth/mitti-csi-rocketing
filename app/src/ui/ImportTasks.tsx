@@ -27,7 +27,7 @@ export function ImportTasks({ d, reload }: Pick<TabProps, "d" | "reload">) {
     if (!s.store || !rows) return;
     setBusy(true);
     try {
-      const a = applyImport(d.tasks, d.project.key, rows, { today: s.today, projectStart: d.project.startDate });
+      const a = applyImport(d.tasks, d.project.key, rows, { today: s.today, projectStart: d.project.startDate, reserved: d.taskKeys });
       await commitChange(s.store, d.project, a, `Imported ${a.added.length} tasks from CSV`, s.today);
       setMsg({ tone: "info", text: `Imported ${a.added.length} ${a.added.length === 1 ? "task" : "tasks"}. Each one is in the plan and can be archived from its details.` });
       setRows(null); await reload(); data.reload();

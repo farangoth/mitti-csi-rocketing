@@ -49,13 +49,16 @@ export function Signals({ d, reload }: Pick<TabProps, "d" | "reload">) {
       setMsg({ tone: "err", text: code === "cancelled" ? "Stopped. Nothing was changed." : code === "rate_limited" ? "Claude is busy or your usage limit is reached. Wait a little, then press Scan now." : code === "not_granted" ? "Claude is not allowed for this artifact. Allow it when asked, then try again." : e instanceof Error && /couldn't be used/.test(e.message) ? e.message : "The scan did not finish. Nothing was changed. Try again in a moment." });
     } finally { setBusy(false); }
   }
+  const inflight = useRef(new Set<string>());
   async function accept(sig: Signal): Promise<boolean> {
-    if (!s.store) return false;
+    if (!s.store || inflight.current.has(sig.id) || sig.status === "accepted") return false; // a second click while the first is still working does nothing
+    inflight.current.add(sig.id);
     try {
       const cur = await loadProject(s.store, key); if (!cur) throw new Error("The project could not be read.");
       await applySuggestion(s.store, cur.project, cur.tasks, sig.suggestion, s.today, cur.nextsteps.length, appliedLabel(sig));
       await setStatus(s.store, key, sig, "accepted"); return true;
     } catch (e) { setMsg({ tone: "err", text: `That signal could not be applied. ${e instanceof Error ? e.message : ""} Nothing was changed for it.`.replace("  ", " ") }); return false; }
+    finally { inflight.current.delete(sig.id); }
   }
   async function one(sig: Signal) { if (await accept(sig)) { await load(); await reload(); } }
   async function dismiss(sig: Signal) { if (s.store) { await setStatus(s.store, key, sig, "dismissed"); await load(); } }

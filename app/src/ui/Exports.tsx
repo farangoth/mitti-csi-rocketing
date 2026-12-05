@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSession } from "./session";
-import { useCustomerView } from "./pages/Customer";
+import { loadCustomerView, useCustomerView } from "./pages/Customer";
 import { copyMap, emailSummary } from "../domain/exports";
 import { listLive } from "../engine/store";
 import { peopleCsv, raciCsv, raidCsv, tasksCsv } from "../domain/projectCsv";
@@ -24,11 +24,12 @@ export function Exports({ d }: { d: TabProps["d"] }) {
   if (!v) return <Loading what="the exports" />;
 
   async function draft() {
-    if (!s.mcp || !v) return;
+    if (!s.mcp || !s.store || busy) return;
     setBusy(true); setMsg(null);
     try {
+      const fresh = await loadCustomerView(s.store, d); // read again now, so nothing made internal a moment ago is included
       const to = people.filter((p) => picked[p.id]).map((p) => ({ name: p.name, email: p.email }));
-      const mail = emailSummary(v, { name: s.name || s.sf?.name || "" }, to);
+      const mail = emailSummary(fresh, { name: s.name || s.sf?.name || "" }, to, s.today);
       const r = await s.mcp.callTool(GMAIL, "create_draft", { to: mail.to, subject: mail.subject, body: mail.body, includeSignature: true });
       const p = normalisePayload(r.payload ?? r) as { viewUrl?: unknown } | null;
       const url = safeHttpsUrl(p?.viewUrl);
@@ -47,8 +48,10 @@ export function Exports({ d }: { d: TabProps["d"] }) {
     } catch (e) { setMsg({ tone: "err", text: `The file was not saved. ${e instanceof Error ? e.message : ""} Try again.`.replace("  ", " ") }); }
   }
   async function copy() {
-    if (!v) return;
-    const text = copyMap(v); setMap(text);
+    if (!s.store) return;
+    let text: string;
+    try { text = copyMap(await loadCustomerView(s.store, d)); } catch { setMsg({ tone: "err", text: "The MAP could not be built. Nothing was copied. Try again." }); return; }
+    setMap(text);
     try { await navigator.clipboard.writeText(text); setMsg({ tone: "info", text: "The MAP is copied. Paste it into the Trumpet pod." }); }
     catch { setMsg({ tone: "err", text: "The browser blocked the copy. Select the text below and copy it yourself." }); }
   }

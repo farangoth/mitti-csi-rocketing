@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "../session";
 import { useData } from "../projectsData";
 import { Banner, Empty, Loading, fmtShort } from "../components";
@@ -11,6 +11,14 @@ import { flatten, timeCsv, CAPACITY, NON_PROJECT, addDays, copyWeek, dayTotal, p
 
 type Mode = "project" | "task";
 type TaskRow = PlanTask & { projectKey: string };
+
+/** One hours cell. Defined outside the page so it keeps focus while the page re-renders after a save. */
+function Cell({ row, day, value, disabled, title, onSet }: { row: string; day: string; value: number; disabled?: boolean; title?: string; onSet: (row: string, day: string, text: string) => void }) {
+  return (
+    <input className="cell hours" inputMode="decimal" key={`${row}${day}${value}`} aria-label={`${row.replace(/^[ptn]:/, "")}, ${fmtShort(day)}`} title={title} disabled={disabled} defaultValue={value ? String(value) : ""}
+      onBlur={(e) => { if (e.target.value.trim() !== (value ? String(value) : "")) onSet(row, day, e.target.value); }} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />
+  );
+}
 
 /** One screen, one week at a time (5.15). Only the person edits their own time (2.2). */
 export function Timesheet() {
@@ -39,10 +47,12 @@ export function Timesheet() {
   }
   useEffect(() => { const m = s.profileMode; if (m === "project" || m === "task") setMode(m); }, [s.profileMode]);
 
+  const latest = useRef("");
   const load = useCallback(async () => {
+    latest.current = path; // an answer for another week, arriving late, is ignored
     if (!s.store || !path) { setEntries({}); setErr(s.dbError || "The database is not available, so time cannot be saved."); return; }
-    try { const doc = await s.store.get(path); setEntries(((doc?.entries as Entries | undefined) ?? {})); setErr(""); }
-    catch (e) { setEntries({}); setErr(`Your time could not be read. ${e instanceof Error ? e.message : String(e)} Reload the page to try again.`); }
+    try { const doc = await s.store.get(path); if (latest.current === path) { setEntries(((doc?.entries as Entries | undefined) ?? {})); setErr(""); } }
+    catch (e) { if (latest.current === path) { setEntries({}); setErr(`Your time could not be read. ${e instanceof Error ? e.message : String(e)} Reload the page to try again.`); } }
   }, [s.store, path, s.dbError]);
   useEffect(() => { setEntries(null); void load(); }, [load]);
 
@@ -90,10 +100,6 @@ export function Timesheet() {
   async function chooseMode(m: Mode) { setMode(m); try { await s.saveProfile({ timesheetMode: m }); } catch { /* the choice still applies on this page */ } }
 
   const total = weekTotal(entries, days);
-  const Cell = ({ row, day, value, disabled, title }: { row: string; day: string; value: number; disabled?: boolean; title?: string }) => (
-    <input className="cell hours" inputMode="decimal" key={`${row}${day}${value}`} aria-label={`${row.replace(/^[ptn]:/, "")}, ${fmtShort(day)}`} title={title} disabled={disabled} defaultValue={value ? String(value) : ""}
-      onBlur={(e) => { if (e.target.value.trim() !== (value ? String(value) : "")) setCell(row, day, e.target.value); }} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />
-  );
   const head = <tr><th scope="col">{mode === "project" ? "Project" : "Task"}</th>{days.map((d) => <th scope="col" key={d}>{new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" }).format(new Date(d + "T00:00:00Z"))} {fmtShort(d)}</th>)}<th scope="col">Total</th></tr>;
 
   const shownTasks = tasks.filter((t) => (!filter.mine || mine.some((m) => m.key === t.projectKey) || extra.includes(t.projectKey)) && (!filter.incomplete || (t.status !== "Done" && t.status !== "Cancelled")) && (!filter.thisWeek || (t.start < addDays(start, 7) && t.end >= start)) && t.kind !== "milestone" && t.owner === "COM");
@@ -125,12 +131,12 @@ export function Timesheet() {
         <div className="scroll"><table className="plan"><thead>{head}</thead><tbody>
           {mode === "project" ? (projectKeys.length === 0 ? <tr><td colSpan={7}><Empty title="No projects yet.">Your open projects appear here. Use Add project to log time on another one.</Empty></td></tr>
             : projectKeys.map((k) => (
-              <tr key={k}><th scope="row">{asText(label(k))}</th>{days.map((d) => { const h = projectHours(entries, k, d); return <td key={d}><Cell row={`p:${k}`} day={d} value={h.own + h.byTask} disabled={h.byTask > 0} title={h.byTask > 0 ? "Split by task. Change it in By task." : ""} /></td>; })}
+              <tr key={k}><th scope="row">{asText(label(k))}</th>{days.map((d) => { const h = projectHours(entries, k, d); return <td key={d}><Cell onSet={setCell} row={`p:${k}`} day={d} value={h.own + h.byTask} disabled={h.byTask > 0} title={h.byTask > 0 ? "Split by task. Change it in By task." : ""} /></td>; })}
                 <td className="num">{days.reduce((n, d) => { const h = projectHours(entries, k, d); return n + h.own + h.byTask; }, 0)}</td></tr>))
           ) : (shownTasks.length === 0 ? <tr><td colSpan={7}><Empty title="No tasks match.">Change a filter, or switch to By project.</Empty></td></tr>
-            : shownTasks.map((t) => <tr key={t.key}><th scope="row">{asText(t.projectKey)} {asText(t.title)}</th>{days.map((d) => <td key={d}><Cell row={`t:${t.key}`} day={d} value={entries[`t:${t.key}`]?.[d] ?? 0} /></td>)}<td className="num">{rowTotal(entries[`t:${t.key}`], days)}</td></tr>))}
+            : shownTasks.map((t) => <tr key={t.key}><th scope="row">{asText(t.projectKey)} {asText(t.title)}</th>{days.map((d) => <td key={d}><Cell onSet={setCell} row={`t:${t.key}`} day={d} value={entries[`t:${t.key}`]?.[d] ?? 0} /></td>)}<td className="num">{rowTotal(entries[`t:${t.key}`], days)}</td></tr>))}
           <tr className="group-row"><td colSpan={7}>Not on a project</td></tr>
-          {NON_PROJECT.map((n) => <tr key={n}><th scope="row">{n}</th>{days.map((d) => <td key={d}><Cell row={`n:${n}`} day={d} value={entries[`n:${n}`]?.[d] ?? 0} /></td>)}<td className="num">{rowTotal(entries[`n:${n}`], days)}</td></tr>)}
+          {NON_PROJECT.map((n) => <tr key={n}><th scope="row">{n}</th>{days.map((d) => <td key={d}><Cell onSet={setCell} row={`n:${n}`} day={d} value={entries[`n:${n}`]?.[d] ?? 0} /></td>)}<td className="num">{rowTotal(entries[`n:${n}`], days)}</td></tr>)}
           <tr><th scope="row">Total</th>{days.map((d) => <td key={d} className="num">{dayTotal(entries, d)}</td>)}<td className="num"><strong>{total}</strong></td></tr>
         </tbody></table></div>
         <div className="form"><label>Add project<select value="" onChange={(e) => { if (e.target.value) setExtra([...extra, e.target.value]); }}><option value="">Choose a project</option>{all.filter((r) => !projectKeys.includes(r.key)).map((r) => <option key={r.key} value={r.key}>{asText(r.key)} {asText(r.account)}</option>)}</select></label></div>

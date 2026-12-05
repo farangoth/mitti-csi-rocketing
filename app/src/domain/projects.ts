@@ -76,12 +76,14 @@ export async function loadProject(store: Store, key: string) {
   const project = (await store.get(`projects/${key}`)) as ProjectDoc | null;
   if (!project) return null;
   const [tasks, usecases, nextsteps, people, cache] = await Promise.all([
-    listLive(store, `projects/${key}/tasks`), listLive(store, `projects/${key}/usecases`), listLive(store, `projects/${key}/nextsteps`), listLive(store, `projects/${key}/people`),
+    store.list(`projects/${key}/tasks`), listLive(store, `projects/${key}/usecases`), listLive(store, `projects/${key}/nextsteps`), listLive(store, `projects/${key}/people`),
     store.get(`cache/sf-${project.sfId}`),
   ]);
   return {
     project, cache,
-    tasks: tasks.map((d) => d.data as unknown as PlanTask).sort((a, b) => a.key.localeCompare(b.key)),
+    /** Every task key ever used, archived ones too. New keys are numbered after these (3.2). */
+    taskKeys: tasks.map((d) => d.id),
+    tasks: tasks.filter((d) => d.data.archived !== true).map((d) => d.data as unknown as PlanTask).sort((a, b) => a.key.localeCompare(b.key)),
     usecases: usecases.map((d) => d.data as unknown as UseCase & { wave: number }).sort((a, b) => a.wave - b.wave),
     nextsteps: nextsteps.map((d) => ({ id: d.id, ...d.data })) as (Doc & { id: string; order?: number; text: string; owner?: string; due?: string })[],
     people: people.map((d) => ({ id: d.id, ...d.data })) as (Doc & { id: string; name: string; role: string; email: string })[],

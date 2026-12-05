@@ -50,7 +50,7 @@ export function Connected({ d }: Pick<TabProps, "d">) {
       {wrap("Meetings", meetings, (v) => <>
         <h3>Next 7 days</h3>{v.next.length ? <ul>{v.next.map((m, i) => <li key={i}>{fmtDate(m.start.slice(0, 10))} {asText(m.start.slice(11))} {asText(m.title)} {safeHttpsUrl(m.url) && <a href={safeHttpsUrl(m.url)!} target="_blank" rel="noopener noreferrer">Open</a>}</li>)}</ul> : <p className="muted">No meetings with this customer in the next 7 days.</p>}
         <h3>Last 7 days</h3>{v.past.length ? <ul>{v.past.map((m, i) => <li key={i}>{fmtDate(m.start.slice(0, 10))} {asText(m.title)}</li>)}</ul> : <p className="muted">No meetings with this customer in the last 7 days.</p>}</>)}
-      {wrap("Calls", calls, (v) => <ul>{v.map((c) => <li key={c.id}>{c.date ? `${fmtDate(c.date)} ` : ""}{asText(c.title)} <a href={safeHttpsUrl(c.url) ?? "#"} target="_blank" rel="noopener noreferrer">Open in Gong</a></li>)}</ul>)}
+      {wrap("Calls", calls, (v) => <ul>{v.map((c) => <li key={c.id}>{c.date ? `${fmtDate(c.date)} ` : ""}{asText(c.title)} {safeHttpsUrl(c.url) && <a href={safeHttpsUrl(c.url)!} target="_blank" rel="noopener noreferrer">Open in Gong</a>}</li>)}</ul>)}
     </>
   );
 }

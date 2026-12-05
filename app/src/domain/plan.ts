@@ -25,11 +25,15 @@ export function applyChange(all: PlanTask[], key: string, c: PlanChange, ctx: { 
     if (!Number.isInteger(c.duration) || c.duration < (cur.kind === "milestone" ? 0 : 1) || c.duration > 260) throw new PlanError("Duration is a whole number of working days, from 1 to 260.");
     next.duration = cur.kind === "milestone" ? 0 : c.duration;
   }
-  if (c.earliestStart !== undefined) { if (c.earliestStart === null) delete next.earliestStart; else next.earliestStart = c.earliestStart; }
+  if (c.earliestStart !== undefined) {
+    if (c.earliestStart === null) delete next.earliestStart;
+    else { if (Math.abs(workdaysBetween(ctx.today, c.earliestStart)) > 780) throw new PlanError("That start date is more than three years from today. Check the date."); next.earliestStart = c.earliestStart; }
+  }
   if (c.end !== undefined) {
     if (cur.kind === "milestone") throw new PlanError("A milestone has no duration. Change the tasks before it instead.");
     const d = workdaysBetween(next.start, c.end);
     if (d < 1) throw new PlanError("The end date must be after the start date.");
+    if (d > 260) throw new PlanError("That end date is more than 260 working days after the start. Check the date.");
     next.duration = d;
   }
   if (c.predecessors !== undefined) {
@@ -69,11 +73,11 @@ function replan(before: PlanTask[], draft: PlanTask[], ctx: { today: ISODate; pr
 
 export interface NewTask { title: string; phase: PlanTask["phase"]; group: string; owner: PlanTask["owner"]; duration: number; internal: boolean; predecessors?: string[] }
 /** Adds a task to the plan. Its key continues the project's numbering and is never reused (3.2). */
-export function addTask(all: PlanTask[], projectKey: string, i: NewTask, ctx: { today: ISODate; projectStart: ISODate }): Applied & { key: string } {
+export function addTask(all: PlanTask[], projectKey: string, i: NewTask, ctx: { today: ISODate; projectStart: ISODate; reserved?: string[] }): Applied & { key: string } {
   const title = i.title.trim();
   if (!title) throw new PlanError("A task needs a title.");
   if (!Number.isInteger(i.duration) || i.duration < 1 || i.duration > 260) throw new PlanError("Duration is a whole number of working days, from 1 to 260.");
-  const n = all.reduce((m, t) => Math.max(m, Number(/-T(\d+)$/.exec(t.key)?.[1] ?? 0)), 0) + 1;
+  const n = [...all.map((t) => t.key), ...(ctx.reserved ?? [])].reduce((m, k) => Math.max(m, Number(/-T(\d+)$/.exec(k)?.[1] ?? 0)), 0) + 1; // archived keys are reserved, never reused (3.2)
   const key = `${projectKey}-T${String(n).padStart(3, "0")}`;
   const t: PlanTask = { key, rowKey: "custom", title: title.slice(0, 200), kind: "task", phase: i.phase, group: i.group || "Added tasks", owner: i.owner, duration: i.duration,
     predecessors: i.predecessors ?? [], internal: i.internal, status: "Not started", start: ctx.projectStart, end: ctx.projectStart, baselineEnd: ctx.projectStart };
