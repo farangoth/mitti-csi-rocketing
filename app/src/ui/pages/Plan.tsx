@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { flatten, hoursOnTask, type Entries } from "../../domain/timesheet";
 import { Comments } from "../Comments";
 import { ImportTasks } from "../ImportTasks";
+import { TaskSets } from "../TaskSets";
 import { raiseIssue } from "../../domain/raidActions";
 import { dropId, lanesOf, LANE_OPTIONS, statusOfDrop, type LaneBy } from "../../domain/swimlanes";
 import { DndContext, KeyboardSensor, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
@@ -143,6 +144,7 @@ export function PlanPage({ d, reload, editable }: TabProps) {
         : view === "list" ? <ListView d={d} tasks={shown} editable={editable} api={api} onOpen={setOpen} /> : <Board d={d} tasks={shown} editable={editable} api={api} onOpen={setOpen} />}
       {editable && <AddTask d={d} api={api} />}
       {editable && <ImportTasks d={d} reload={reload} />}
+      {editable && <TaskSets d={d} reload={reload} />}
       {open && <Drawer d={d} task={d.tasks.find((t) => t.key === open)} editable={editable} api={api} onClose={() => setOpen(null)} />}
     </>
   );

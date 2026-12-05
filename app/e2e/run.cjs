@@ -67,7 +67,14 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     await p.waitForSelector("text=2 of 4 rows are ready"); must(await p.getByText(/Skipped\. The title is empty/).isVisible(), `${name}: import preview says why a row is skipped`);
     await p.getByRole("button", { name: "Import 2 tasks" }).click(); await p.waitForSelector("text=Imported 2 tasks.", { timeout: 8000 });
     must(await p.locator('input[aria-label^="Title of"]').evaluateAll((els) => els.some((e) => e.value === "Imported A") && els.some((e) => e.value === "Imported B")), `${name}: valid rows were imported`);
-    await p.getByLabel("Title", { exact: true }).fill("Send the training invite"); await p.getByRole("button", { name: "Add task" }).click();
+    { const ts = p.locator("details", { has: p.locator("summary", { hasText: "Task sets" }) }); await ts.locator("summary").click();
+      await ts.locator("input").first().fill("My e2e set"); await ts.getByRole("button", { name: "Save as my set" }).click(); await p.waitForSelector("text=/Saved \"My e2e set\"/", { timeout: 8000 });
+      await ts.locator("select").nth(1).selectOption({ label: "Training" }); const n0 = await p.locator('input[aria-label^="Title of"]').count();
+      await ts.getByRole("button", { name: /^Add 1 task/ }).click(); await p.waitForSelector("text=Added 1 task from \"Training\"", { timeout: 8000 });
+      must((await p.locator('input[aria-label^="Title of"]').count()) === n0 + 1, `${name}: an add-on set adds its task`);
+      await ts.locator("select").nth(1).selectOption({ index: 1 }); await ts.getByRole("button", { name: "Archive this set" }).click(); await p.waitForSelector("text=Archived \"My e2e set\"");
+      await ts.getByRole("button", { name: "Undo" }).click(); await p.waitForSelector("text=The set is back."); }
+    await p.getByLabel("Title", { exact: true }).fill("Send the training invite"); await p.getByRole("button", { name: "Add task", exact: true }).click();
     await p.waitForSelector("text=Send the training invite");
     if (name !== "phone") {
       await p.evaluate(() => { location.hash = "#gantt-AC-90001"; }); await p.waitForSelector("svg g.bar > g");
