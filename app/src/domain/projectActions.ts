@@ -29,3 +29,34 @@ export async function loadActivity(store: Store, key: string, names: Map<string,
     return { id: d.id, at: String(x.at ?? ""), by: names.get(String(x.by ?? "")) ?? "A teammate", text: `${what}${x.detail?.note ? `. Note: ${x.detail.note}` : ""}` };
   }).sort((a, b) => b.at.localeCompare(a.at));
 }
+
+/** Modules a project can switch off, 5.1 (P7). The data is kept; only the tab or block is hidden. */
+export const MODULE_CHOICES: { key: string; label: string }[] = [
+  { key: "raid", label: "RAID" }, { key: "raci", label: "RACI" }, { key: "gantt", label: "Gantt" }, { key: "nextSteps", label: "Next steps" },
+];
+/** A module is on unless it is set to false, so older projects keep every module. */
+export const moduleOn = (p: { modules?: Record<string, boolean> }, key: string): boolean => p.modules?.[key] !== false;
+
+export async function setProjectModules(store: Store, key: string, modules: Record<string, boolean>): Promise<void> {
+  const cur = await loadProject(store, key); if (!cur) throw new Error("The project could not be read. Reload the page and try again.");
+  const next = { ...cur.project.modules };
+  for (const m of MODULE_CHOICES) if (typeof modules[m.key] === "boolean") next[m.key] = modules[m.key]!;
+  await store.put(`projects/${key}`, { ...cur.project, modules: next }, { log: false });
+  const off = MODULE_CHOICES.filter((m) => next[m.key] === false).map((m) => m.label);
+  await store.note(key, "update", { change: off.length ? `Modules switched off: ${off.join(", ")}` : "All modules switched on" });
+}
+
+/** Archives a project. It leaves the lists and can be restored (rule 1). Nothing is changed in Salesforce. */
+export async function archiveProject(store: Store, key: string): Promise<void> {
+  const cur = await loadProject(store, key); if (!cur) throw new Error("The project could not be read. Reload the page and try again.");
+  await store.archive(`projects/${key}`);
+  await store.note(key, "update", { change: "Project archived" });
+}
+export async function restoreProject(store: Store, key: string): Promise<void> {
+  await store.restore(`projects/${key}`);
+  await store.note(key, "update", { change: "Project restored" });
+}
+/** Archived projects, for the restore list. */
+export async function listArchivedProjects(store: Store): Promise<{ key: string; account: string }[]> {
+  return (await store.list("projects")).filter((d) => d.data.archived === true && typeof d.data.key === "string").map((d) => ({ key: String(d.data.key), account: String(d.data.account ?? "") }));
+}

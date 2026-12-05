@@ -3,7 +3,7 @@ import { useSession } from "./session";
 import { useData } from "./projectsData";
 import { can } from "../domain/roles";
 import { listDirectory, type DirectoryEntry } from "../domain/timeExport";
-import { setProjectOwner, setProjectStatus, STATUS_CHOICES } from "../domain/projectActions";
+import { archiveProject, moduleOn, MODULE_CHOICES, setProjectModules, setProjectOwner, setProjectStatus, STATUS_CHOICES } from "../domain/projectActions";
 import type { ProjectStatus } from "../domain/status";
 import { Banner, SafeLink } from "./components";
 import { sfUrl } from "../domain/salesforce";
@@ -37,6 +37,19 @@ export function ProjectActions({ d, reload }: Pick<TabProps, "d" | "reload">) {
     catch (err) { setMsg({ tone: "err", text: `The owner was not changed. ${err instanceof Error ? err.message : ""} Try again.`.replace("  ", " ") }); }
     finally { setBusy(false); }
   }
+  async function toggleModule(key: string, on: boolean) {
+    if (!s.store || busy) return;
+    setBusy(true); setMsg(null);
+    try { await setProjectModules(s.store, p.key, { [key]: on }); await reload(); data.reload(); setMsg({ tone: "info", text: `${MODULE_CHOICES.find((m) => m.key === key)?.label} is now ${on ? "on" : "off"}. Its data is kept.` }); }
+    catch (err) { setMsg({ tone: "err", text: `The module was not changed. ${err instanceof Error ? err.message : ""} Try again.`.replace("  ", " ") }); }
+    finally { setBusy(false); }
+  }
+  async function archive() {
+    if (!s.store || busy) return;
+    setBusy(true); setMsg(null);
+    try { await archiveProject(s.store, p.key); data.reload(); window.location.hash = "#projects"; }
+    catch (err) { setMsg({ tone: "err", text: `The project was not archived. ${err instanceof Error ? err.message : ""} Try again.`.replace("  ", " ") }); setBusy(false); }
+  }
   return (
     <section className="card" aria-labelledby="h-pact"><h2 id="h-pact">Project status and owner</h2>
       <p className="muted">Changes here are logged on the Activity tab. They do not change Salesforce.</p>
@@ -54,6 +67,12 @@ export function ProjectActions({ d, reload }: Pick<TabProps, "d" | "reload">) {
         </div>
       )}
       {canOwner && dir.length === 0 && <p className="muted">People appear here after they open the platform once.</p>}
+      {canOwner && (
+        <fieldset className="actions"><legend>Modules on this project</legend>
+          {MODULE_CHOICES.map((m) => <label className="check" key={m.key}><input type="checkbox" checked={moduleOn(p, m.key)} disabled={busy} onChange={(e) => void toggleModule(m.key, e.target.checked)} /> {m.label}</label>)}
+        </fieldset>
+      )}
+      {canOwner && <div className="actions"><button type="button" disabled={busy} onClick={() => void archive()}>Archive project</button><span className="muted">It leaves the lists. Managers and admins can restore it from Projects.</span></div>}
       {msg && <Banner tone={msg.tone}>{msg.text}{msg.sf && <> Close it in Salesforce too: <SafeLink href={sfUrl("CSM_Requests__c", p.sfId)}>open the AC Request</SafeLink>.</>}</Banner>}
     </section>
   );

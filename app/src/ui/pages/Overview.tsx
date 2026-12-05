@@ -7,6 +7,7 @@ import { sfUrl } from "../../domain/salesforce";
 import { ActivityPage } from "./Activity";
 import { ProjectActions } from "../ProjectActions";
 import { can } from "../../domain/roles";
+import { moduleOn } from "../../domain/projectActions";
 import { workdaysBetween } from "../../engine/workdays";
 import type { PlanTask } from "../../engine/types";
 import { asText } from "../../lib/untrusted";
@@ -53,9 +54,10 @@ function ProjectPage({ d, reload, tab }: { d: Loaded; reload: () => Promise<void
   const customer = mode === p.key;
   useEffect(() => () => setCustomerMode(null), [p.key]); // leaving the project turns the mode off (5.13)
   const editable = can(s.role.role, "editPlan", { own: p.ownerId === s.sf?.id, admin: s.isAdmin });
-  const tabs = customer ? PROJECT_TABS.filter(([t]) => t !== "people" && t !== "gantt" && t !== "activity") : PROJECT_TABS;
+  const off = (t: ProjectTab) => (t === "raid" || t === "raci" || t === "gantt") && !moduleOn(p, t);
+  const tabs = (customer ? PROJECT_TABS.filter(([t]) => t !== "people" && t !== "gantt" && t !== "activity") : PROJECT_TABS).filter(([t]) => !off(t));
   const [advisor, setAdvisor] = useState(false);
-  const visibleTab: ProjectTab = customer && (tab === "people" || tab === "gantt" || tab === "activity") ? "overview" : tab;
+  const visibleTab: ProjectTab = (customer && (tab === "people" || tab === "gantt" || tab === "activity")) || off(tab) ? "overview" : tab;
   return (
     <>
       {customer && <div className="customer-banner" role="status">Customer view is on. Internal information is hidden.</div>}
@@ -71,13 +73,13 @@ function ProjectPage({ d, reload, tab }: { d: Loaded; reload: () => Promise<void
       {customer ? <CustomerPage d={d} tab={visibleTab} /> : (
         <>
           {!editable && <Banner tone="info">You can view this project. Only its owner, managers, and admins can change it.</Banner>}
-          {tab === "overview" && <View d={d} reload={reload} />}
-          {tab === "plan" && <PlanPage d={d} reload={reload} editable={editable} />}
-          {tab === "gantt" && <GanttPage d={d} reload={reload} editable={editable} />}
-          {tab === "raid" && <RaidPage d={d} reload={reload} editable={editable} />}
-          {tab === "raci" && <RaciPage d={d} reload={reload} editable={editable} />}
-          {tab === "people" && <PeoplePage d={d} reload={reload} editable={editable} />}
-          {tab === "activity" && <ActivityPage d={d} />}
+          {visibleTab === "overview" && <View d={d} reload={reload} />}
+          {visibleTab === "plan" && <PlanPage d={d} reload={reload} editable={editable} />}
+          {visibleTab === "gantt" && <GanttPage d={d} reload={reload} editable={editable} />}
+          {visibleTab === "raid" && <RaidPage d={d} reload={reload} editable={editable} />}
+          {visibleTab === "raci" && <RaciPage d={d} reload={reload} editable={editable} />}
+          {visibleTab === "people" && <PeoplePage d={d} reload={reload} editable={editable} />}
+          {visibleTab === "activity" && <ActivityPage d={d} />}
         </>
       )}
     </>
@@ -138,7 +140,7 @@ function View({ d, reload }: { d: Loaded; reload: () => Promise<void> }) {
           <p>{sum.redCount} red, {sum.amberCount} amber tasks.</p>{sum.ragReasons.map((r, i) => <p className="muted" key={i}>{asText(r)}</p>)}</div>
       </section>
 
-      <section className="card" aria-labelledby="h-next">
+      {moduleOn(p, "nextSteps") && <section className="card" aria-labelledby="h-next">
         <h2 id="h-next">Next steps</h2>
         {steps.length === 0 ? <Empty title="No next steps yet.">Add the agreed next steps from the last call below. They are listed here in order.</Empty>
           : <ol>{steps.map((n) => <li key={n.id}>{asText(n.text)}{n.owner ? ` · ${asText(n.owner)}` : ""}{n.due ? ` · due ${fmtDate(n.due)}` : ""} <span className="badge idle">{n.customerVisible === true ? "Shown to customer" : "Internal"}</span> {editable && <button type="button" className="link" onClick={() => void toggleShare(n.id, n.customerVisible !== true)}>{n.customerVisible === true ? "Hide from customer" : "Show to customer"}</button>} {editable && <button type="button" className="link" onClick={() => archive(n.id)} aria-label={`Archive next step: ${asText(n.text)}`}>Archive</button>}</li>)}</ol>}
@@ -149,7 +151,7 @@ function View({ d, reload }: { d: Loaded; reload: () => Promise<void> }) {
           <label className="check"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} /> Show in customer view</label><div className="actions"><button type="button" onClick={add}>Add next step</button></div>
         </div>}
         {msg && <p role="status">{msg} {undo && <button type="button" className="link" onClick={restore}>Undo</button>}</p>}
-      </section>
+      </section>}
 
       <section className="card" aria-labelledby="h-risk">
         <h2 id="h-risk">At risk</h2>

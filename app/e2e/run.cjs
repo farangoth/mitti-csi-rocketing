@@ -119,6 +119,16 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     await p.locator("section[aria-labelledby=h-pact] select").first().selectOption("On hold"); await p.getByRole("button", { name: "Change status" }).click(); await p.waitForSelector("text=The status is now On hold.", { timeout: 8000 });
     await p.evaluate(() => { location.hash = "#activity-AC-90001"; }); await p.waitForSelector("text=Status changed from Active to On hold", { timeout: 8000 });
     must(true, `${name}: a status change is logged on the Activity tab`);
+    // modules and archive
+    await p.evaluate(() => { location.hash = "#project-AC-90001"; }); await p.waitForSelector("text=Modules on this project", { timeout: 8000 });
+    await p.getByLabel("RAID", { exact: true }).uncheck(); await p.waitForSelector("text=RAID is now off.", { timeout: 8000 });
+    must(await p.locator("nav.ptabs a", { hasText: "RAID" }).count() === 0, `${name}: a module switched off hides its tab`);
+    await p.getByLabel("RAID", { exact: true }).check(); await p.waitForSelector("text=RAID is now on.", { timeout: 8000 });
+    must(await p.locator("nav.ptabs a", { hasText: "RAID" }).count() === 1, `${name}: a module switched on shows its tab`);
+    await p.getByRole("button", { name: "Archive project" }).click(); await p.waitForSelector("h1:has-text('Projects')", { timeout: 8000 });
+    await p.waitForSelector("section[aria-labelledby=h-archp] >> text=AC-90001", { timeout: 8000 });
+    await p.getByRole("button", { name: "Restore project AC-90001" }).click(); await p.waitForSelector("text=AC-90001 is back in Projects.", { timeout: 8000 });
+    must(true, `${name}: a project can be archived and restored`);
     // roles: the admin confirms a role for a person who has opened the platform
     await p.evaluate(() => { location.hash = "#welcome"; }); await p.waitForSelector("text=Roles (admin)", { timeout: 8000 });
     await p.getByLabel("Role of Test Owner").selectOption("Manager"); await p.getByRole("row", { name: /Test Owner/ }).getByRole("button", { name: "Save" }).click();

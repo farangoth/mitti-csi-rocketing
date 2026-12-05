@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createStore, memoryPort } from "../engine/store";
-import { loadActivity, setProjectOwner, setProjectStatus } from "./projectActions";
+import { archiveProject, listArchivedProjects, loadActivity, moduleOn, restoreProject, setProjectModules, setProjectOwner, setProjectStatus } from "./projectActions";
 
 async function seed() {
   const store = createStore(memoryPort(), "u1", () => "2027-01-05T09:00:00.000Z");
@@ -26,5 +26,27 @@ describe("project status and owner (2.2)", () => {
   it("says A teammate for an unknown person", async () => {
     const store = await seed(); await setProjectStatus(store, "AC-1", "Closing", "");
     expect((await loadActivity(store, "AC-1", new Map()))[0]!.by).toBe("A teammate");
+  });
+});
+
+describe("modules and archive (5.1, 5.5)", () => {
+  it("switches a module off and on, keeps the data, and logs it", async () => {
+    const store = await seed();
+    await setProjectModules(store, "AC-1", { raid: false });
+    const off = (await store.get("projects/AC-1")) as { modules: Record<string, boolean> };
+    expect(moduleOn(off, "raid")).toBe(false); expect(moduleOn(off, "raci")).toBe(true);
+    expect((await loadActivity(store, "AC-1", new Map()))[0]!.text).toBe("Modules switched off: RAID");
+    await setProjectModules(store, "AC-1", { raid: true, unknown: false });
+    expect(moduleOn((await store.get("projects/AC-1")) as never, "raid")).toBe(true);
+    expect((await store.get("projects/AC-1"))!.modules).not.toHaveProperty("unknown");
+  });
+  it("treats a project with no modules as having every module on", () => { expect(moduleOn({}, "raid")).toBe(true); });
+  it("archives a project, lists it, and restores it", async () => {
+    const store = await seed();
+    await archiveProject(store, "AC-1");
+    expect(await listArchivedProjects(store)).toEqual([{ key: "AC-1", account: "A" }]);
+    await restoreProject(store, "AC-1");
+    expect(await listArchivedProjects(store)).toEqual([]);
+    expect(await store.get("projects/AC-1")).toMatchObject({ account: "A", archived: false });
   });
 });
