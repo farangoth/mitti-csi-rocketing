@@ -1,0 +1,51 @@
+/* Role tokens from docs 7.4, 7.11 (Shift UI wins), 7.12. Components use these, never raw hex. */
+:root {
+  --on-spark: #1c1714; /* text on the Spark banner, the same in light and dark */
+  --bg: #f7f6f6; /* the page, as in the UI frames (D64) */
+  --surface: #ffffff; /* cards */
+  --surface-2: #f0eeee;
+  --field: #ffffff;
+  --border: #e4e1e1;
+  --border-strong: #cfcbcb;
+  --primary-soft: #e8e6fa; --on-primary-soft: #3a33a8;
+  --text: #1c1714;
+  --text-muted: #666260;
+  --primary: #4a42c8;
+  --on-primary: #ffffff;
+  --link: #4a42c8;
+  --focus: #1c1714; /* Shift UI neutral focus ring, 3 px (7.11) */
+  --brand-spark: #ffc800;
+  --accent-soft: #ffe8b0;
+  --positive-fg: #1d6a38; --positive-bg: #d9f0e0;
+  --warning-fg: #844c08;  --warning-bg: #fde8c6;
+  --negative-fg: #8e1608; --negative-bg: #fbd9d1;
+  --info-fg: #1f4f9c; --info-bg: #d9e7fa;
+  --font-display: "Funnel Display", var(--font-sans); /* D41 trial. Set to var(--font-sans) to revert. */
+  --font-sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1c1714; --surface: #2a221e; --surface-2: #3a322e; --field: #1c1714; --border: #454140; --border-strong: #5a5654;
+    --primary-soft: #35316b; --on-primary-soft: #cfcaf7;
+    --text: #ffffff; --text-muted: #bcb8b8; --link: #a49ee8; --focus: #ffffff;
+    --accent-soft: #4a2804;
+    --positive-fg: #a5d4b4; --positive-bg: #144524;
+    --warning-fg: #f0c880;  --warning-bg: #643804;
+    --negative-fg: #f2b0a0; --negative-bg: #701106;
+    --info-fg: #b4cdf2; --info-bg: #1b3a66;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1c1714; --surface: #2a221e; --surface-2: #3a322e; --field: #1c1714; --border: #454140; --border-strong: #5a5654;
+  --primary-soft: #35316b; --on-primary-soft: #cfcaf7;
+  --text: #ffffff; --text-muted: #bcb8b8; --link: #a49ee8; --focus: #ffffff;
+  --accent-soft: #4a2804;
+  --positive-fg: #a5d4b4; --positive-bg: #144524;
+  --warning-fg: #f0c880;  --warning-bg: #643804;
+  --negative-fg: #f2b0a0; --negative-bg: #701106;
+  --info-fg: #b4cdf2; --info-bg: #1b3a66;
+  color-scheme: dark;
+}

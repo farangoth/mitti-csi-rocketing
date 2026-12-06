@@ -42,9 +42,9 @@
 
 | Use | Font | Size / line height |
 |---|---|---|
-| Page title | Funnel Display Bold | 28 / 36 |
+| Page title | Funnel Display Bold (D41) | 28 / 36 |
 | Big numbers (days to go-live, completion) | Funnel Display Bold | 32 / 40 |
-| Section title | Geist Bold | 18 / 26 |
+| Section title | Funnel Display Bold (D41 trial) | 18 / 26 |
 | Subheading, table header | Geist SemiBold | 14 / 20 |
 | Body, table cells | Geist Regular | 14 / 20 |
 | Small, metadata | Geist Regular | 12 / 16 |
@@ -186,7 +186,7 @@ The organisation's default design system for Claude designs is **Shift UI, Mitti
 | Components | Specified here | Real React components (Button, Badge, Tabs, Card, Input, Select, ProgressBar, Banner, Tag, Avatar, Dialog) | Use Shift UI's components in the React build |
 | Logo | Endorsement logo | Placeholder "M" wordmark | Our official endorsement logo |
 
-**Decided (D35):** the proposals above apply. Where 7.2 to 7.5 disagree with this table, this table wins. Funnel Display Bold stays for exports, the printed overview, and the email summary header.
+**Decided (D35, partly reversed by D41):** the proposals above apply, except that Funnel Display Bold is trialled for the main headers (D41). Where 7.2 to 7.5 disagree with this table, this table wins. Funnel Display Bold stays for exports, the printed overview, and the email summary header.
 
 ## 7.12 Colors and icons check (2026-12-05)
 

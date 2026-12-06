@@ -183,18 +183,20 @@ No connector failure blocks another one, or blocks editing the plan.
 
 ## 4.6 Artifact manifest (MVP)
 
-The page declares `db`, `user` (with profile and email), `sample`, `downloads`, and `mcp` with only these tools:
+The page declares `db`, `user` (with profile and email), `sample`, `downloads`, and `mcp` with only these tools. Server names are the connector display names on claude.ai, checked 2026-12-05 (note the parentheses in "Salesforce (Read only)"):
 
 | Server | Tools |
 |---|---|
-| Salesforce Read only | `soqlQuery`, `getUserInfo` |
+| Salesforce (Read only) | `soqlQuery`, `getUserInfo` |
 | Periscope | `get_org_overview`, `get_seat_usage`, `list_org_templates`, `get_org_users`, `list_users_last_seen`, `get_org_sso_settings`, `get_org_training_overview`, `list_integrations` |
 | Google Calendar | `list_events` |
 | Gmail | `create_draft`, `search_threads`, `get_thread` |
 | Glean | `search`, `meeting_lookup`, `read_document` |
 | Google Drive | `search_files` |
 | Slack | `slack_search_channels` |
-| Atlassian | `searchConfluence`, `getConfluenceContent`, `getJiraIssue` |
+
+**Declared on 9 Dec 2026 (verified against the live connectors):** `Gmail` (`create_draft`, `search_threads`, `get_thread`), `Glean` (`search`), `Periscope` (`get_seat_usage`), `Google Calendar` (`list_events`), and `sample`. The other tools in this table are declared when the feature that uses them is built (Drive, Slack, Atlassian MCP, the other Periscope tools).
+| Atlassian MCP | `searchConfluence`, `getConfluenceContent`, `getJiraIssue` |
 
 ## 4.7 Load and limits
 

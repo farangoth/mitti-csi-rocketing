@@ -1,10 +1,39 @@
 # 99. Improvements backlog
 
 > CS&I Delivery Platform. Everything agreed as "later", in one place.
-> Owner: Clément Savalle-Anthonioz. Updated 2026-12-05.
+> Owner: Clément Savalle-Anthonioz. Updated 2026-12-05, after the build.
 > Each item links to where it was decided. Section 10 (roadmap) orders them.
 
 ---
+
+## Status after the build (2026-12-05)
+
+Everything in the MVP scope and every stretch item is built (see `14-coverage.md`). These were first listed as "later" or "cut if short" and are now built, so they are not open improvements:
+
+| Item | Where |
+|---|---|
+| Gantt drag to edit (was I-10) | 5.6, D32 |
+| Reports made by Claude | 5.26 |
+| Template editor, with preview and versions | 5.16 |
+| Personal task sets and add-on sets (the personal part) | 5.16, D50 |
+| Kanban swimlanes, baseline ghost bars on the Gantt | 5.6 |
+| Archived items with Restore, comments, links on tasks, import tasks from CSV, time CSV (own and for others), print from the customer view | 5.7, 5.14 |
+| Roles admin, project status and owner change, Activity tab | 5.20, 2.2, 5.1 |
+
+## Gaps found in the coverage check (open)
+
+I-53, I-54, I-56, I-58, I-63, and I-65 were built on 2026-12-05 (D54 to D60). The rest are open or partly built.
+
+| # | Improvement | Section |
+|---|---|---|
+| I-55 | Partly built (D61): region, links, Periscope organization ID, and templates planned can be edited. Still open: edit the tier, use cases, and rollout after creation (these change the plan), and create a project by hand for managers. | 5.4 |
+| I-57 | Partly built (D62): RAG thresholds. Still open: working hours and catalogues as platform settings. | 5.20 |
+| I-59 | Partly built (D59): description, deliverable link, collateral link. Still open: card text from the methodology (objective, process steps) once the source text exists, and customer-visible comments. | 5.7 |
+| I-60 | Change Request link in the scope meter when anything is over. It needs the URL of the Change Request form. | 5.17 |
+| I-61 | Integration, Content Design, and Assisted Trial templates (D27, D28), and a team library for shared task sets. The templates need the source rows. The team library needs a database rule that lets managers write it. | 5.16 |
+| I-62 | Partly built (D63): the Team workload table filters by project region. Still open: default to the manager's own regions, and "Projects I follow" for internal viewers. | 5.2, 5.19 |
+| I-64 | Smaller after D53. Two people editing the same task at the same moment can still overwrite each other. Version each task document. | 8.3 |
+| I-66 | Pick one spelling for "canceled" and "cancelled" across status labels and sentences, after a native review. | 5.22 |
 
 ## From design decisions
 
@@ -80,3 +109,11 @@
 | I-50 | **Customer login and access**: customers sign in, see their project, and update tasks they own. | Reverses D3 for the long term. Covers Rocketlane Must Have CC-003. Needs external identity, a customer-safe data model (section 2.6 becomes an access rule, not a display switch), and a security review. |
 | I-51 | **Full Trumpet integration**: platform widgets inside the customer's pod (plan, next steps, RACI) with **live two-way sync**. | Goes beyond the MAP push (I-35). Uses Trumpet's MCP and widget tools; needs the Trumpet connector working and Enablement and RevOps approval for custom objects (R4). |
 | I-52 | **Mitti's full icon library**: switch `AppIcon` to `@safetyculture/icons-react` (405 icons, owned by the design-system team). | Needs access to SafetyCulture's private GitHub package registry. Only the `AppIcon` map changes (7.13). |
+
+## Pad plans to the tier window (parked by D42)
+
+Plans follow the effort data, so a Standard plan can finish many working days before the tier window. If the team wants plans that fill the window, add a buffer or stretch option to the generator. Not built in the MVP.
+
+## Reset the plan to today (parked by D43)
+
+For a project started late, a manager-only action that moves the plan start to today and re-baselines with a logged reason. Not built in the MVP.

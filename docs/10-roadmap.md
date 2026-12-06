@@ -1,7 +1,7 @@
 # 10. Roadmap and build order
 
 > CS&I Delivery Platform. Design document, section 10 of 10.
-> Owner: Clément Savalle-Anthonioz. Status: Draft v0.1 (2026-12-05).
+> Owner: Clément Savalle-Anthonioz. Status: Built (2026-12-05). The plan below is kept as it was written. 10.8 says what happened.
 > Demo: Thursday 10 December 2026 (D12). Build with Claude Code from these docs.
 
 ---
@@ -54,6 +54,8 @@ Cut in this order. Each cut has a fallback, so the demo still works.
 | 6 | Periscope, Calendar, Gong cards | Links only |
 | Never | Customer view checks, permissions, archive-not-delete | |
 
+> **Outcome (2026-12-05):** this list was not needed. Nothing was cut, and items 0 and 2 (Reports made by Claude, the template editor) are built.
+
 ## 10.5 After Hackmas
 
 Owners: Allie Baxter, Tria Bondoc, Dino Sammarco (D31). Order to agree with them.
@@ -85,3 +87,13 @@ Owners: Allie Baxter, Tria Bondoc, Dino Sammarco (D31). Order to agree with them
 2. Optional: review the three open inputs (9.3): Edwin's ARR doc, the CS&I dashboard, Ben Edwards' tool.
 3. Create the repository and add `CLAUDE.md`, the docs, and the logos.
 4. Start Claude Code on day one's plan (10.2).
+
+## 10.8 Outcome
+
+The whole plan was built by 5 December, ahead of the 10 December demo, with the items marked "stretch" and "cut first" included. What remains, and what still needs a human check on the real connectors, is in `14-coverage.md`. The open improvements from the coverage check are I-53 to I-66 in `99-improvements.md`; put them in the first phase after the demo, before the Phase 2 items above.
+
+Before the demo:
+
+1. Publish the build (Clément decides, then the capabilities are declared and the files published).
+2. Open the published artifact, and walk the steps in `13-demo-checklist.md` with the real connectors.
+3. Check the open points in section 14.4 of `14-coverage.md`, above all the second-account check of database rules.

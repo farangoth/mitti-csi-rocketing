@@ -175,6 +175,8 @@ The platform never writes to Salesforce in the MVP (P1). Section 4 covers each c
 
 ## 3.4 Salesforce to setup form mapping
 
+**Request number format.** Salesforce writes the request name as `AC -17470` (a space before the hyphen). The platform key is `AC-17470`: the mapper strips the space. Salesforce RAG values carry an emoji (for example `🟢 On Track`); the mapper strips it before matching (On Track, At Risk, Blocked).
+
 Badges in the setup form: **SF** (from Salesforce), **Edited**, **Missing** (empty in Salesforce, needs input).
 
 | Setup field | Salesforce source | Fallback |
@@ -292,12 +294,32 @@ projects/{projectKey}/snapshots/{id}
 projects/{projectKey}/signals/{id}        (5.25: excerpt, source link, proposed change, confidence, state)
 reports/{reportId}                        (5.26: report definitions)
 time/{userId}/weeks/{weekStart}
+```
+
+**Paths as built (2026-12-05).** The list above is the design. These are the paths the code writes, where they differ or add to it:
+
+```
+projects/{key}/tasks/{taskKey}/comments/{id}   internal comments (replaces projects/{key}/comments)
+projects/{key}/tasks/{taskKey}/links/{id}      https links on a task (D51)
+projects/{key}/meta/signals                    { lastScan }
+projects/{key}/log/{id}                        the activity log, shown on the Activity tab
+templates/{id}, templates/{id}/rows/{key}      the live template and its rows
+templates/{id}/versions/{n}                    a copy of each earlier version (D48)
+personalSets/{userId}/sets/{id}                task sets saved by a person (D50)
+directory/{userId}                             { name, sfId }, so a manager can pick a person (D47)
+timeExports/{id}                               who exported whose time, and when (D49)
+roles/{userId}                                 { role, active, name, setBy, setAt }. Owner-write.
+```
+
+Database rules declared on the artifact: `roles`, `settings`, and `templates` are readable by any viewer and writable by the owner only. Everything else uses the default (any signed-in viewer reads and writes), and the app checks roles. Task and RAID keys are numbered after every key ever used, archived ones included (D52).
+
+```
 templates/{templateId}
 templates/{templateId}/rows/{rowKey}
 catalogues/addons, catalogues/features
 roles/{userId}
 settings/platform
-cache/salesforce/{acRequestId}
+cache/sf-{acRequestId}
 data/users/{userId}/...        (private: settings, saved filters, drafts)
 ```
 
