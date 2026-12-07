@@ -22,7 +22,7 @@ The MVP and every item that was agreed as "stretch" are built. `docs/14-coverage
 CLAUDE.md                  this file
 README.md                  short overview, how to run and test
 docs/                      the design, plus the state of the build
-  00-decisions.md          every decision, D1 to D64, in one list
+  00-decisions.md          every decision, D1 to D68, in one list
   00-research-notes.md     sources: methodology, offerings, hours, Trumpet, artifact runtime, brand
   01 to 10                 the design, section by section (10 is the plan and the outcome)
   11-rocketlane-gap.md     gap analysis against the 78 Rocketlane evaluation requirements

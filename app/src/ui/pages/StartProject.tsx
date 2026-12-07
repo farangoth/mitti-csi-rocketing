@@ -1,3 +1,4 @@
+import { shortUseCaseName } from "../../domain/useCaseName";
 import { useEffect, useMemo, useState } from "react";
 import { useSession } from "../session";
 import { useData } from "../projectsData";
@@ -44,7 +45,7 @@ function Form({ draft, contacts, contactError }: { draft: Draft; contacts: Conta
   const [goLive, setGoLive] = useState(draft.goLiveTarget.value ?? s.today);
   const [handover, setHandover] = useState(draft.handoverTarget.value ?? s.today);
   const [rollout, setRollout] = useState<Rollout>(draft.rollout.value ?? "single");
-  const [ucNames, setUcNames] = useState<string[]>(() => [draft.useCaseText.split(/\n|;/)[0]?.trim().slice(0, 80) || "Use case 1"]);
+  const [ucNames, setUcNames] = useState<string[]>(() => [shortUseCaseName(draft.useCaseText)]);
   const [grid, setGrid] = useState<Record<string, FeatureTiming>>(() => Object.fromEntries((draft.features.length ? draft.features : FEATURES.filter((f) => f.tickedByDefault).map((f) => f.name)).map((f) => [`0|${f}`, "before" as FeatureTiming])));
   const [addOns, setAddOns] = useState<string[]>([]);
   const [templatePair, setTemplatePair] = useState<{ t: Template; source: "database" | "built-in" }>({ t: ONBOARDING_TEMPLATE, source: "built-in" });

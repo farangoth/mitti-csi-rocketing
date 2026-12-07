@@ -4,6 +4,10 @@
 > **Built** means it works in the browser tests and is covered by unit tests where it has logic. **Partly** says what is missing. **Not built** says why.
 > Nothing here has been checked against the real connectors by anyone but the build session. Section 14.4 lists what still needs a human check.
 
+## 14.0a Clarity pass (D65 to D68)
+
+Built: project-grouped My tasks, collapsible Plan headings, simplified Overview with a Settings tab, export link at the bottom, Templates as cards with a page per template, shorter use-case names. Needs a human look on the published artifact: Overview folds with real connector data, a long task list grouped by project, and the Settings tab as manager and as viewer.
+
 ## 14.0 Look and theme (D64)
 
 Built: frame-matching light theme, theme switch (Light, Dark, System), icon-free sidebar, avatar, pill badges, tab counts, Home cards and task tabs, two-column Overview, Start project with side preview, customer view with a Turn off banner. Not built: nav icons (no bundled icon paths), a redesigned Gantt (it still uses `gantt-task-react`), and the Customer view tiles "Now" and "Who does what" from the last frame.
@@ -25,7 +29,7 @@ Built: frame-matching light theme, theme switch (Light, Dark, System), icon-free
 | 5.4 | Create a project by hand (managers) | Not built | Projects come from AC Requests (P2). |
 | 5.5 | Overview: key dates, next steps, at risk, timeline, scope meter, links, Mitti org, meetings, calls, context | Built | The scope meter has no Change Request link yet. |
 | 5.5 | Project status and owner change, with Salesforce reminder on close | Built | Managers and admin change owners. Owners can close their own. Logged. |
-| 5.5 | Archive a project | Built | Managers and admin archive from the Overview and restore from Projects. |
+| 5.5 | Archive a project | Built | Managers and admin archive from the Settings tab and restore from Projects. |
 | 5.6 | List with inline edit | Built | |
 | 5.6 | Kanban with drag, swimlanes by owner, phase, or group | Built | Lanes never reassign work. |
 | 5.6 | Gantt with drag, baseline ghost bars, read-only fallback in the Plan tab | Built | Keyboard users use the List. |

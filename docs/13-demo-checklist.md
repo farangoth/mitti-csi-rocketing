@@ -22,7 +22,7 @@
 | 7 | Customer view | Switch it on: internal data disappears. Create Gmail draft. Copy MAP. Print | Show the customer view only |
 | 8 | Timesheet | Log hours by project, then By task | Mode A only |
 | 9 | Team | Workload not capped at 100% and filtered by region, unassigned AC Requests, time export for one person | Projects list filtered by region |
-| 10 | Make it yours | Templates: edit a title, preview the plan, publish version 2. New projects use it | Show the preview only |
+| 10 | Make it yours | Templates: open the card, edit a title, preview the plan, publish version 2. New projects use it | Show the preview only |
 | 11 | Close | Section 9 (59 pieces of feedback) and section 11 (Rocketlane gap) | None needed |
 
 ## Known limits (say them before they are asked)
