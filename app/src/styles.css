@@ -181,3 +181,13 @@ a.pcard:hover { border-color: var(--border-strong); box-shadow: 0 2px 8px rgba(0
 .shell.locked .top { padding: 12px 32px; }
 .shell.locked .top-logo .logo svg { width: 130px; }
 .tiles .tile { height: 100%; }
+
+.taskgroups{display:grid;gap:var(--s-2,8px)}
+.tgroup{border:1px solid var(--border);border-radius:10px;background:var(--surface)}
+.tgroup-head{display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;min-width:0}
+.tgroup-head strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.tgroup-head .count{margin-left:auto}
+.trow{display:flex;align-items:center;gap:10px;min-width:0}
+.trow .ttitle{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trow .tdue{white-space:nowrap}
+.trow .tactions{display:flex;gap:10px;white-space:nowrap;margin-left:auto}

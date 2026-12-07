@@ -64,13 +64,25 @@ export function Home() {
   );
 }
 
+type TaskRow = PlanTask & { projectKey: string };
+/** Groups tasks by project, keeping the order of the first task in each group. */
+export function groupByProject(tasks: TaskRow[], rows: { key: string; account: string; rag: string }[]) {
+  const out: { key: string; name: string; rag: string; tasks: TaskRow[] }[] = [];
+  for (const t of tasks) {
+    let g = out.find((x) => x.key === t.projectKey);
+    if (!g) { const r = rows.find((x) => x.key === t.projectKey); g = { key: t.projectKey, name: r?.account ?? t.projectKey, rag: r?.rag ?? "", tasks: [] }; out.push(g); }
+    g.tasks.push(t);
+  }
+  return out;
+}
+
 /** Read only for now: changing a task status arrives with the Plan tab (Tuesday). */
 export function MyTasks({ keys, limit = 8 }: { keys: string[]; limit?: number }) {
   const s = useSession(); const data = useData();
   const [tasks, setTasks] = useState<(PlanTask & { projectKey: string })[] | null>(null);
   const [err, setErr] = useState("");
   const joined = keys.join(",");
-  const [note, setNote] = useState(""); const [n, setN] = useState(0); const [tab, setTab] = useState<"all" | "overdue" | "week" | "ready">("all");
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set()); const [note, setNote] = useState(""); const [n, setN] = useState(0); const [tab, setTab] = useState<"all" | "overdue" | "week" | "ready">("all");
   /** A quick status change from Home: it loads the project, applies the same rules as the Plan, and saves (5.2). */
   async function mark(t: PlanTask & { projectKey: string }, status: "In progress" | "Done") {
     if (!s.store) return;
@@ -102,7 +114,26 @@ export function MyTasks({ keys, limit = 8 }: { keys: string[]; limit?: number })
       {err && <Banner>{err}</Banner>}
       {note && <p role="status">{note}</p>}
       {tasks === null ? <Loading what="your tasks" /> : tasks.length === 0 ? <Empty title="No open tasks.">Your next Mitti tasks from your open projects appear here, soonest first.</Empty>
-        : <><ul className="rows tasks">{tasks.filter(PICK[tab](s.today)).map((t) => <li key={t.key}><a href={`#project-${t.projectKey}`}>{asText(t.projectKey)}</a> {asText(t.title)} <span className="muted">· due {fmtShort(t.end)}</span> {isOverdue(t, s.today) && <Badge tone="err">Overdue</Badge>} {t.status !== "In progress" && <button type="button" className="link" aria-label={`Start ${t.title}`} onClick={() => void mark(t, "In progress")}>Start</button>} <button type="button" className="link" aria-label={`Mark ${t.title} done`} onClick={() => void mark(t, "Done")}>Mark done</button></li>)}</ul><p className="muted">Showing your next {tasks.length}. {limit <= 8 && <><a href="#my-tasks">See all my tasks</a>. </>}Use the Plan tab for blocked or cancelled tasks, which need a reason.</p></>}
+        : <><div className="taskgroups">{groupByProject(tasks.filter(PICK[tab](s.today)), data.rows ?? []).map((g) => {
+          const open = !collapsed.has(g.key);
+          return <div key={g.key} className="tgroup">
+            <button type="button" className="tgroup-head" aria-expanded={open} onClick={() => setCollapsed((c) => { const n2 = new Set(c); if (open) n2.add(g.key); else n2.delete(g.key); return n2; })}>
+              <span aria-hidden="true">{open ? "▾" : "▸"}</span>
+              <strong>{asText(g.name)}</strong><span className="mono muted">{asText(g.key)}</span>
+              {g.rag && <RagPill rag={RAG_OF[g.rag] ?? ""} />}
+              <span className="count" aria-label={`${g.tasks.length} ${g.tasks.length === 1 ? "task" : "tasks"}`}>{g.tasks.length}</span>
+            </button>
+            {open && <ul className="rows tasks">{g.tasks.map((t) => <li key={t.key} className="trow">
+              <a className="ttitle" href={`#project-${t.projectKey}`} title={asText(t.title)}>{asText(t.title)}</a>
+              <span className="muted tdue">due {fmtShort(t.end)}</span>
+              {isOverdue(t, s.today) && <Badge tone="err">Overdue</Badge>}
+              <span className="tactions">
+                {t.status !== "In progress" && <button type="button" className="link" aria-label={`Start ${t.title}`} onClick={() => void mark(t, "In progress")}>Start</button>}
+                <button type="button" className="link" aria-label={`Mark ${t.title} done`} onClick={() => void mark(t, "Done")}>Mark done</button>
+              </span>
+            </li>)}</ul>}
+          </div>;
+        })}</div><p className="muted">Showing your next {tasks.length}. {limit <= 8 && <><a href="#my-tasks">See all my tasks</a>. </>}Use the Plan tab for blocked or cancelled tasks, which need a reason.</p></>}
     </section>
   );
 }

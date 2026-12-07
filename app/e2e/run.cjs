@@ -153,6 +153,12 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     // my tasks page, project time tab
     await p.evaluate(() => { location.hash = "#my-tasks"; }); await p.waitForSelector("h1:has-text('My tasks')", { timeout: 8000 });
     must(await p.locator("nav[aria-label='Main'] a, nav.bottom a").filter({ hasText: "My tasks" }).count() > 0, `${name}: My tasks is in the navigation`);
+    if (await p.locator(".tgroup-head").count()) {
+      const head = p.locator(".tgroup-head").first(); const rowsBefore = await p.locator(".tgroup").first().locator("li.trow").count();
+      must(rowsBefore > 0, `${name}: tasks are grouped by project`);
+      await head.click(); must((await p.locator(".tgroup").first().locator("li.trow").count()) === 0 && (await head.getAttribute("aria-expanded")) === "false", `${name}: a project group collapses`);
+      await head.click(); must((await p.locator(".tgroup").first().locator("li.trow").count()) === rowsBefore, `${name}: a project group expands again`);
+    } else must(true, `${name}: no tasks to group in this run`);
     await p.evaluate(() => { location.hash = "#time-AC-90001"; }); await p.waitForSelector("text=Your time on this project", { timeout: 8000 });
     must(true, `${name}: the project Time tab opens`);
     // top bar search, data age, refresh
