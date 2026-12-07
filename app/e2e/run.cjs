@@ -191,7 +191,10 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     await p.getByLabel("Due soon (working days)").fill("4"); await p.getByRole("button", { name: "Save thresholds" }).click(); await p.waitForSelector("text=/Saved. The new thresholds apply/", { timeout: 8000 });
     must(true, `${name}: the admin can check and save RAG thresholds`);
     // templates: edit, check, preview, publish a new version
-    await p.evaluate(() => { location.hash = "#templates"; }); await p.waitForSelector("text=Preview with a sample setup", { timeout: 8000 });
+    await p.evaluate(() => { location.hash = "#templates"; }); await p.waitForSelector("[aria-label='Template library']", { timeout: 8000 });
+    must((await p.locator("[aria-label='Template library'] > *").count()) >= 2, `${name}: templates are shown as cards`);
+    await p.getByRole("link", { name: /Open .* implementation template/ }).click(); await p.waitForSelector("text=Preview with a sample setup", { timeout: 8000 });
+    must(/#template-onboarding$/.test(await p.evaluate(() => location.hash)), `${name}: a card opens the template on its own page`);
     await p.getByRole("button", { name: "Preview plan" }).click(); await p.waitForSelector("text=This setup makes", { timeout: 8000 });
     must(await p.locator("table.plan").nth(1).locator("tbody tr").count() > 5, `${name}: template preview lists tasks`);
     const pub = p.getByRole("button", { name: /^Publish version/ }); await pub.waitFor();

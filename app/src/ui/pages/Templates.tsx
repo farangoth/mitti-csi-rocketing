@@ -12,11 +12,54 @@ import { Badge, Banner, Empty, Loading, fmtDate } from "../components";
 
 type Source = "database" | "built-in";
 
-/** Templates, 5.16. Everyone can read. Managers and admin can edit a draft here. Publishing needs write access to the database. */
+type Loaded = { t: Template; source: Source; updatedAt?: string; updatedBy?: string };
+/** Reads the template from the database, or the built-in copy when the database has none or cannot be read. */
+async function readTemplate(store: ReturnType<typeof useSession>["store"]): Promise<Loaded> {
+  let t: Template = ONBOARDING_TEMPLATE; let source: Source = "built-in"; let updatedAt: string | undefined; let updatedBy: string | undefined;
+  if (store) {
+    try {
+      const db = await loadTemplate(store, "onboarding");
+      if (db) { t = db; source = "database"; const meta = await store.get("templates/onboarding"); updatedAt = typeof meta?.updatedAt === "string" ? meta.updatedAt : typeof meta?.seededAt === "string" ? meta.seededAt : undefined; updatedBy = typeof meta?.updatedByName === "string" ? meta.updatedByName : undefined; }
+    } catch { /* the built-in template is shown and the page says so */ }
+  }
+  return { t, source, updatedAt, updatedBy };
+}
+
+const NOT_BUILT = ["Integration", "Content Design", "Assisted Trial"];
+
+/** Templates library, 5.16: one card per template. A card opens that template on its own page. */
 export function Templates() {
   const s = useSession();
+  const [tpl, setTpl] = useState<Loaded | null>(null);
+  useEffect(() => { let live = true; void readTemplate(s.store).then((r) => { if (live) setTpl(r); }); return () => { live = false; }; }, [s.store]);
+  if (!tpl) return <><h1>Templates</h1><Loading what="the templates" /></>;
+  return (
+    <>
+      <h1>Templates</h1>
+      <p className="muted">A template holds the tasks, hours, and order that every new project plan is built from. Open a template to edit it. Projects keep the version they were created from.</p>
+      {tpl.source === "built-in" && <Banner tone="warn">The template is not in the database yet, so the built-in copy is shown. Publishing writes it to the database as the next version.</Banner>}
+      <div className="cards" aria-label="Template library">
+        <a className="card pcard" href="#template-onboarding" aria-label={`Open ${tpl.t.offering} implementation template`}>
+          <span className="pcard-head"><strong>{asText(tpl.t.offering)} implementation</strong><Badge tone={tpl.t.status === "published" ? "ok" : "idle"}>{tpl.t.status === "published" ? "Published" : "Draft"}</Badge></span>
+          <span className="muted">Version {tpl.t.version} · {tpl.t.rows.length} rows</span>
+          <span className="muted">Tiers: {tpl.t.tiers.join(", ")}</span>
+          <span className="muted">Updated {tpl.updatedAt ? fmtDate(tpl.updatedAt.slice(0, 10)) : "not recorded"}{tpl.updatedBy ? ` by ${asText(tpl.updatedBy)}` : ""}</span>
+        </a>
+        {NOT_BUILT.map((n) => <div key={n} className="card pcard idle" aria-label={`${n} template, not built yet`}>
+          <span className="pcard-head"><strong>{n}</strong><Badge tone="idle">Not built yet</Badge></span>
+          <span className="muted">This template does not exist yet. It will appear here when it is added.</span>
+        </div>)}
+      </div>
+      <p className="muted">Add-ons come from the catalogue.</p>
+    </>
+  );
+}
+
+/** One template on its own page, 5.16. Everyone can read. Managers and admin can edit a draft here. Publishing needs write access to the database. */
+export function TemplatePage({ id }: { id: string }) {
+  const s = useSession();
   const canEdit = can(s.role.role, "seeTeam", { admin: s.isAdmin });
-  const [tpl, setTpl] = useState<{ t: Template; source: Source; updatedAt?: string; updatedBy?: string } | null>(null);
+  const [tpl, setTpl] = useState<Loaded | null>(null);
   const [rows, setRows] = useState<TemplateRow[]>([]);
   const [msg, setMsg] = useState<{ tone: "info" | "err"; text: string } | null>(null);
   const [tier, setTier] = useState<Tier>("Standard");
@@ -29,16 +72,7 @@ export function Templates() {
 
   useEffect(() => {
     let live = true;
-    void (async () => {
-      let t: Template = ONBOARDING_TEMPLATE; let source: Source = "built-in"; let updatedAt: string | undefined; let updatedBy: string | undefined;
-      if (s.store) {
-        try {
-          const db = await loadTemplate(s.store, "onboarding");
-          if (db) { t = db; source = "database"; const meta = await s.store.get("templates/onboarding"); updatedAt = typeof meta?.updatedAt === "string" ? meta.updatedAt : typeof meta?.seededAt === "string" ? meta.seededAt : undefined; updatedBy = typeof meta?.updatedByName === "string" ? meta.updatedByName : undefined; }
-        } catch { /* the built-in template is shown and the page says so */ }
-      }
-      if (live) { setTpl({ t, source, updatedAt, updatedBy }); setRows(t.rows); }
-    })();
+    void readTemplate(s.store).then((r) => { if (live) { setTpl(r); setRows(r.t.rows); } });
     return () => { live = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!s.store, s.userId]); // a refreshed session must not throw away unpublished edits
@@ -77,21 +111,16 @@ export function Templates() {
     } finally { setBusy(false); }
   }
 
-  if (!tpl) return <Loading what="the templates" />;
+  if (id !== "onboarding") return <><p className="muted"><a href="#templates">Templates</a></p><h1>Template not found</h1><Empty title="This template does not exist.">Go back to Templates and pick one of the cards.</Empty></>;
+  if (!tpl) return <Loading what="the template" />;
   const dirty = changes.length > 0;
   return (
     <>
-      <h1>Templates</h1>
-      <p className="muted">A template holds the tasks, hours, and order that every new project plan is built from. Publishing makes a new version. Projects keep the version they were created from.</p>
+      <p className="muted"><a href="#templates">Templates</a> / {asText(tpl.t.offering)} implementation</p>
+      <h1>{asText(tpl.t.offering)} implementation</h1>
+      <p className="muted chips"><Badge tone={tpl.t.status === "published" ? "ok" : "idle"}>{tpl.t.status === "published" ? "Published" : "Draft"}</Badge><span>Version {tpl.t.version}</span><span>{tpl.t.rows.length} rows</span><span>Tiers: {tpl.t.tiers.join(", ")}</span><span>Updated {tpl.updatedAt ? fmtDate(tpl.updatedAt.slice(0, 10)) : "not recorded"}{tpl.updatedBy ? ` by ${asText(tpl.updatedBy)}` : ""}</span></p>
       {tpl.source === "built-in" && <Banner tone="warn">The template is not in the database yet, so the built-in copy is shown. Publishing writes it to the database as the next version.</Banner>}
       {msg && <Banner tone={msg.tone}>{msg.text}</Banner>}
-
-      <section className="card" aria-labelledby="h-lib"><h2 id="h-lib">Library</h2>
-        <div className="tablewrap"><table className="plan"><caption className="sr-only">Templates</caption>
-          <thead><tr><th scope="col">Template</th><th scope="col">Tiers</th><th scope="col">Version</th><th scope="col">Status</th><th scope="col">Rows</th><th scope="col">Updated</th></tr></thead>
-          <tbody><tr><th scope="row">{tpl.t.offering} implementation</th><td>{tpl.t.tiers.join(", ")}</td><td>{tpl.t.version}</td><td><Badge tone={tpl.t.status === "published" ? "ok" : "idle"}>{tpl.t.status === "published" ? "Published" : "Draft"}</Badge></td><td>{tpl.t.rows.length}</td><td>{tpl.updatedAt ? fmtDate(tpl.updatedAt.slice(0, 10)) : "Not recorded"}{tpl.updatedBy ? ` by ${asText(tpl.updatedBy)}` : ""}</td></tr></tbody></table></div>
-        <p className="muted">Integration, Content Design, and Assisted Trial templates are not built yet. Add-ons come from the catalogue.</p>
-      </section>
 
       <section className="card" aria-labelledby="h-prev"><h2 id="h-prev">Preview with a sample setup</h2>
         <p className="muted">Builds a plan from the rows below, including any edits you have not published. Nothing is saved.</p>

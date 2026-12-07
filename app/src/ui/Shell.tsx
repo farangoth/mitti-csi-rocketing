@@ -14,7 +14,7 @@ import { Welcome } from "./pages/Welcome";
 import { Timesheet } from "./pages/Timesheet";
 import { Team } from "./pages/Team";
 import { Reports } from "./pages/Reports";
-import { Templates } from "./pages/Templates";
+import { Templates, TemplatePage } from "./pages/Templates";
 import { can } from "../domain/roles";
 import { Banner } from "./components";
 import { Checks } from "./pages/Checks";
@@ -37,7 +37,7 @@ const initials = (n: string): string => (asText(n).split(/\s+/).filter(Boolean).
 export function Shell(): ReactNode {
   const route = useRoute(); const s = useSession(); const cm = useCustomerMode();
   const locked = cm !== null && route.name === "project" && route.key === cm; // navigation is off in customer view (2.6)
-  const active = route.name === "start" || route.name === "project" ? (route.name === "project" ? "projects" : "home") : route.name === "engine" || route.name === "gantt" ? "checks" : route.name === "mytasks" ? "my-tasks" : route.name;
+  const active = route.name === "start" || route.name === "project" ? (route.name === "project" ? "projects" : "home") : route.name === "engine" || route.name === "gantt" ? "checks" : route.name === "mytasks" ? "my-tasks" : route.name === "template" ? "templates" : route.name;
   const showTeam = can(s.role.role, "seeTeam", { admin: s.isAdmin });
   const links = NAV.filter(([k]) => k !== "team" || showTeam).map(([k, label]) => <a key={k} href={`#${k}`} aria-current={active === k ? "page" : undefined}>{label}</a>);
   return (
@@ -57,6 +57,7 @@ export function Shell(): ReactNode {
             {route.name === "team" && <Team />}
             {route.name === "reports" && <Reports />}
             {route.name === "templates" && <Templates />}
+            {route.name === "template" && <TemplatePage key={route.id} id={route.id} />}
             {route.name === "start" && <StartProject key={route.sfId} sfId={route.sfId} />}
             {route.name === "project" && <Overview key={route.key} projectKey={route.key} tab={route.tab} />}
             {(route.name === "checks" || route.name === "engine" || route.name === "gantt") && <Checks route={route.name} />}

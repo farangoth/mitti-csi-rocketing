@@ -200,3 +200,6 @@ a.pcard:hover { border-color: var(--border-strong); box-shadow: 0 2px 8px rgba(0
 .fold-body{margin-top:12px}
 .fold-card .card{border:0;box-shadow:none;padding:0;background:none}
 .fold-card .fold-body.single>section>h2:first-child{display:none}
+.tablewrap{overflow-x:auto}
+.tablewrap table th[scope=row]{position:sticky;left:0;background:var(--surface);z-index:1;min-width:14rem}
+.pcard.idle{opacity:.7}
