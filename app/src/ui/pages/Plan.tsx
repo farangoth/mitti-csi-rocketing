@@ -27,6 +27,8 @@ interface PlanFilters { owner: string; status: string; phase: string; visibility
 /** Filters are kept when switching views, and when leaving and coming back (5.6). */
 let kept: PlanFilters = { owner: "", status: "", phase: "", visibility: "" };
 let keptView: "list" | "kanban" = "list";
+/** Collapsed phase and group headings, kept while you move between tabs. Ids start with the project key. */
+let keptCollapsed = new Set<string>();
 
 interface Last { a: Applied; added: string | null; label: string; archived?: PlanTask }
 
@@ -164,16 +166,26 @@ function Cell({ value, onSave, type = "text", label, disabled, min }: { value: s
 
 function ListView({ d, tasks, editable, api, onOpen }: { d: TabProps["d"]; tasks: PlanTask[]; editable: boolean; api: PlanApi; onOpen: (k: string) => void }) {
   const s = useSession();
+  const [collapsed, setCollapsedState] = useState(keptCollapsed);
+  const setCollapsed = (n: Set<string>) => { keptCollapsed = n; setCollapsedState(n); };
+  const pid = (x: string) => `${d.project.key}|${x}`;
+  const toggle = (id: string) => { const n = new Set(collapsed); if (n.has(pid(id))) n.delete(pid(id)); else n.add(pid(id)); setCollapsed(n); };
+  const allIds = [...new Set(tasks.flatMap((t) => [`p${t.phase}`, `g${t.phase}|${t.group}`]))];
   const byKey = useMemo(() => new Map(d.tasks.map((t) => [t.key, t])), [d.tasks]);
   const phases = [...new Set(tasks.map((t) => t.phase))].sort((a, b) => a - b);
   const rows: ReactNode[] = [];
   for (const ph of phases) {
     const inPh = tasks.filter((t) => t.phase === ph);
     const work = inPh.filter((t) => t.kind !== "milestone");
-    rows.push(<tr key={`p${ph}`} className="phase-row"><th scope="rowgroup" colSpan={8}>{PHASE_NAMES[ph]} <span className="muted">· {work.filter((t) => t.status === "Done").length} of {work.length} done · {fmtShort(inPh.reduce((m, t) => (t.start < m ? t.start : m), inPh[0]!.start))} to {fmtShort(inPh.reduce((m, t) => (t.end > m ? t.end : m), inPh[0]!.end))}</span></th></tr>);
+    const phOpen = !collapsed.has(pid(`p${ph}`));
+    rows.push(<tr key={`p${ph}`} className="phase-row"><th scope="rowgroup" colSpan={8}><button type="button" className="fold" aria-expanded={phOpen} onClick={() => toggle(`p${ph}`)}><span aria-hidden="true">{phOpen ? "▾" : "▸"}</span> {PHASE_NAMES[ph]}</button> <span className="muted">· {work.filter((t) => t.status === "Done").length} of {work.length} done · {fmtShort(inPh.reduce((m, t) => (t.start < m ? t.start : m), inPh[0]!.start))} to {fmtShort(inPh.reduce((m, t) => (t.end > m ? t.end : m), inPh[0]!.end))}</span></th></tr>);
+    if (!phOpen) continue;
     for (const g of [...new Set(inPh.map((t) => t.group))]) {
-      rows.push(<tr key={`g${ph}${g}`} className="group-row"><td colSpan={8}>{asText(g)}</td></tr>);
-      for (const t of inPh.filter((x) => x.group === g)) {
+      const gOpen = !collapsed.has(pid(`g${ph}|${g}`));
+      const inG = inPh.filter((x) => x.group === g);
+      rows.push(<tr key={`g${ph}${g}`} className="group-row"><td colSpan={8}><button type="button" className="fold" aria-expanded={gOpen} onClick={() => toggle(`g${ph}|${g}`)}><span aria-hidden="true">{gOpen ? "▾" : "▸"}</span> {asText(g)}</button> <span className="muted">· {inG.length} {inG.length === 1 ? "task" : "tasks"}</span></td></tr>);
+      if (!gOpen) continue;
+      for (const t of inG) {
         const r = taskRag(t, byKey, s.today);
         const locked = !editable || api.busy;
         rows.push(
@@ -190,7 +202,8 @@ function ListView({ d, tasks, editable, api, onOpen }: { d: TabProps["d"]; tasks
       }
     }
   }
-  return <div className="scroll"><table className="plan"><thead><tr><th scope="col">Task</th><th scope="col">Owner</th><th scope="col">Status</th><th scope="col">Start</th><th scope="col">End</th><th scope="col">Working days</th><th scope="col">RAG</th><th scope="col"><span className="sr">Details</span></th></tr></thead><tbody>{rows}</tbody></table></div>;
+  const anyOpen = allIds.some((i) => !collapsed.has(pid(i)));
+  return <div className="scroll"><p className="foldbar"><button type="button" className="link" onClick={() => setCollapsed(anyOpen ? new Set([...collapsed, ...allIds.map(pid)]) : new Set([...collapsed].filter((x) => !allIds.map(pid).includes(x))))}>{anyOpen ? "Collapse all" : "Expand all"}</button></p><table className="plan"><thead><tr><th scope="col">Task</th><th scope="col">Owner</th><th scope="col">Status</th><th scope="col">Start</th><th scope="col">End</th><th scope="col">Working days</th><th scope="col">RAG</th><th scope="col"><span className="sr">Details</span></th></tr></thead><tbody>{rows}</tbody></table></div>;
 }
 
 function Card({ t, editable, api, onOpen, rag }: { t: PlanTask; editable: boolean; api: PlanApi; onOpen: (k: string) => void; rag: string }) {

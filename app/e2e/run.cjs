@@ -75,6 +75,11 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     await p.waitForSelector("text=2 of 4 rows are ready"); must(await p.getByText(/Skipped\. The title is empty/).isVisible(), `${name}: import preview says why a row is skipped`);
     await p.getByRole("button", { name: "Import 2 tasks" }).click(); await p.waitForSelector("text=Imported 2 tasks.", { timeout: 8000 });
     must(await p.locator('input[aria-label^="Title of"]').evaluateAll((els) => els.some((e) => e.value === "Imported A") && els.some((e) => e.value === "Imported B")), `${name}: valid rows were imported`);
+    { const n1 = await p.locator('input[aria-label^="Title of"]').count();
+      await p.getByRole("button", { name: "Collapse all" }).click(); must((await p.locator('input[aria-label^="Title of"]').count()) === 0, `${name}: Collapse all hides every task in the list`);
+      await p.evaluate(() => { location.hash = location.hash.replace(/^#plan-/, "#people-"); }); await p.evaluate(() => { location.hash = location.hash.replace(/^#people-/, "#plan-"); });
+      await p.waitForSelector("text=Expand all", { timeout: 8000 }); must((await p.locator('input[aria-label^="Title of"]').count()) === 0, `${name}: collapsed headings stay collapsed after changing tab`);
+      await p.getByRole("button", { name: "Expand all" }).click(); must((await p.locator('input[aria-label^="Title of"]').count()) === n1, `${name}: Expand all shows every task again`); }
     { const ts = p.locator("details", { has: p.locator("summary", { hasText: "Task sets" }) }); await ts.locator("summary").click();
       await ts.locator("input").first().fill("My e2e set"); await ts.getByRole("button", { name: "Save as my set" }).click(); await p.waitForSelector("text=/Saved \"My e2e set\"/", { timeout: 8000 });
       await ts.locator("select").nth(1).selectOption({ label: "Training" }); const n0 = await p.locator('input[aria-label^="Title of"]').count();
