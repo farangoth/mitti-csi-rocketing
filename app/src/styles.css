@@ -193,3 +193,4 @@ a.pcard:hover { border-color: var(--border-strong); box-shadow: 0 2px 8px rgba(0
 .trow .tactions{display:flex;gap:10px;white-space:nowrap;margin-left:auto}
 .fold{background:none;border:0;color:inherit;font:inherit;font-weight:600;cursor:pointer;padding:2px 0;text-align:left}
 .foldbar{margin:0 0 6px;text-align:right}
+.exportlink{margin:24px 0 8px;text-align:center}

@@ -104,7 +104,7 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
       await p.screenshot({ path: `${out}/gantt-${name}.png`, fullPage: true });
     }
     // exports: draft and MAP carry customer-visible data only
-    await p.evaluate(() => { location.hash = "#project-AC-90001"; }); await p.getByRole("button", { name: "Create Gmail draft" }).click(); await p.waitForSelector("text=Nothing was sent");
+    await p.evaluate(() => { location.hash = "#project-AC-90001"; }); await p.getByRole("button", { name: "Export or email a summary" }).click(); must(await p.getByRole("button", { name: "Create Gmail draft" }).isVisible(), `${name}: the export link opens the export panel in place`); await p.getByRole("button", { name: "Create Gmail draft" }).click(); await p.waitForSelector("text=Nothing was sent");
     const draft = await p.evaluate(() => JSON.stringify(window.__drafts[0] ?? null));
     must(draft !== "null" && !/Waiting for site access|Site access may slip|Paper checklists|Internal sync|ARR|credit/i.test(draft), `${name}: Gmail draft holds no internal data`);
     must(!/Send the kickoff agenda/.test(draft), `${name}: draft leaves out internal next steps`);

@@ -139,6 +139,7 @@ function View({ d, reload }: { d: Loaded; reload: () => Promise<void> }) {
     catch (e) { setRefreshMsg(`Salesforce data was not refreshed. ${e instanceof Error ? e.message : ""} Try again.`.replace("  ", " ")); }
     finally { setRefreshing(false); }
   }
+  const [showExport, setShowExport] = useState(false);
   const [undo, setUndo] = useState("");
   async function restore() {
     if (!s.store || !undo) return;
@@ -209,9 +210,10 @@ function View({ d, reload }: { d: Loaded; reload: () => Promise<void> }) {
       </section>
       {editable && <Archived d={d} reload={reload} />}
       {editable && <ProjectActions d={d} reload={reload} />}
-      {editable && <Exports d={d} />}
         </div>
       </div>
+      {editable && <p className="exportlink"><button type="button" className="link" aria-expanded={showExport} onClick={() => setShowExport((v) => !v)}>{showExport ? "Hide export options" : "Export or email a summary"}</button></p>}
+      {editable && showExport && <Exports d={d} />}
     </>
   );
 }
