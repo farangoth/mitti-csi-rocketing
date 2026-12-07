@@ -194,3 +194,9 @@ a.pcard:hover { border-color: var(--border-strong); box-shadow: 0 2px 8px rgba(0
 .fold{background:none;border:0;color:inherit;font:inherit;font-weight:600;cursor:pointer;padding:2px 0;text-align:left}
 .foldbar{margin:0 0 6px;text-align:right}
 .exportlink{margin:24px 0 8px;text-align:center}
+.tiles.four{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.folds{display:grid;gap:12px}
+.fold-card>summary{cursor:pointer;font-weight:600;font-size:1.05rem}
+.fold-body{margin-top:12px}
+.fold-card .card{border:0;box-shadow:none;padding:0;background:none}
+.fold-card .fold-body.single>section>h2:first-child{display:none}

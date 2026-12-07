@@ -123,20 +123,25 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     must(await p.getByText(/Time is not available in reports yet/).isVisible(), `${name}: a bad definition is rejected with the reason`);
     await p.evaluate(() => { window.__reportDef = undefined; });
     await p.screenshot({ path: `${out}/reports-${name}.png`, fullPage: true });
+    // simplified overview and Settings tab
+    await p.evaluate(() => { location.hash = "#project-AC-90001"; }); await p.waitForSelector("section[aria-label='Key dates']", { timeout: 8000 });
+    must((await p.locator("section[aria-label='Key dates'] .tile").count()) === 4, `${name}: the Overview has four tiles`);
+    must((await p.locator("nav.ptabs a", { hasText: "Settings" }).count()) === 1, `${name}: Settings is a project tab for the owner`);
+    must((await p.getByText("Modules on this project").count()) === 0, `${name}: modules are not on the Overview`);
     // project status and activity
-    await p.evaluate(() => { location.hash = "#project-AC-90001"; }); await p.waitForSelector("text=Project status and owner", { timeout: 8000 });
+    await p.evaluate(() => { location.hash = "#settings-AC-90001"; }); await p.waitForSelector("text=Project status and owner", { timeout: 8000 });
     await p.locator("section[aria-labelledby=h-pact] select").first().selectOption("On hold"); await p.getByRole("button", { name: "Change status" }).click(); await p.waitForSelector("text=The status is now On hold.", { timeout: 8000 });
     await p.evaluate(() => { location.hash = "#activity-AC-90001"; }); await p.waitForSelector("text=Status changed from Active to On hold", { timeout: 8000 });
     must(true, `${name}: a status change is logged on the Activity tab`);
     // project details
-    await p.evaluate(() => { location.hash = "#project-AC-90001"; }); await p.waitForSelector("text=Modules on this project", { timeout: 8000 });
+    await p.evaluate(() => { location.hash = "#settings-AC-90001"; }); await p.waitForSelector("text=Modules on this project", { timeout: 8000 });
     await p.getByLabel("Jira link").fill("http://jira.example.com/x"); await p.getByRole("button", { name: "Save details" }).click(); await p.waitForSelector("text=/Jira link was not saved/", { timeout: 8000 });
     await p.getByLabel("Jira link").fill("https://jira.example.com/AC-90001"); await p.getByLabel("Periscope organization ID").fill("org-90001"); await p.getByRole("button", { name: "Save details" }).click(); await p.waitForSelector("text=The details were saved.", { timeout: 8000 });
     await p.evaluate(() => { location.hash = "#activity-AC-90001"; }); await p.waitForSelector("text=/Details changed:.*Periscope organization ID.*Jira link/", { timeout: 8000 });
     must(true, `${name}: project details are checked, saved, and logged`);
-    await p.evaluate(() => { location.hash = "#project-AC-90001"; }); await p.waitForSelector("text=Modules on this project", { timeout: 8000 });
+    await p.evaluate(() => { location.hash = "#settings-AC-90001"; }); await p.waitForSelector("text=Modules on this project", { timeout: 8000 });
     // modules and archive
-    await p.evaluate(() => { location.hash = "#project-AC-90001"; }); await p.waitForSelector("text=Modules on this project", { timeout: 8000 });
+    await p.evaluate(() => { location.hash = "#settings-AC-90001"; }); await p.waitForSelector("text=Modules on this project", { timeout: 8000 });
     await p.getByLabel("RAID", { exact: true }).uncheck(); await p.waitForSelector("text=RAID is now off.", { timeout: 8000 });
     must(await p.locator("nav.ptabs a", { hasText: "RAID" }).count() === 0, `${name}: a module switched off hides its tab`);
     await p.getByLabel("RAID", { exact: true }).check(); await p.waitForSelector("text=RAID is now on.", { timeout: 8000 });
@@ -170,7 +175,7 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     await p.evaluate(() => { location.hash = "#home"; }); await p.waitForSelector("input[aria-label='Search projects']", { state: "attached", timeout: 8000 });
     if (await p.locator("input[aria-label='Search projects']").isVisible()) {
       await p.getByLabel("Search projects").fill("AC-90001"); await p.locator("ul[aria-label='Search results'] a").first().click();
-      await p.waitForSelector("text=Modules on this project", { timeout: 8000 });
+      await p.waitForSelector("h2:has-text('Next steps')", { timeout: 8000 });
       must(true, `${name}: the top bar search opens a project`);
     }
     await p.evaluate(() => { location.hash = "#project-AC-90001"; }); await p.waitForSelector("text=/Salesforce data was read/", { timeout: 8000 });
@@ -219,11 +224,12 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     must(true, `${name}: an archived task is listed and can be restored`);
     // cards: each degrades alone
     await p.evaluate(() => { location.hash = "#project-AC-90001"; });
+    await p.locator("summary", { hasText: "Meetings, calls, and Mitti org" }).click();
     await p.waitForSelector("text=Open in Gong", { timeout: 8000 });
     must(await p.getByText("No Periscope organization is linked to this Team yet.").isVisible(), `${name}: Mitti org card says why it is empty`);
     await p.getByText(/No meetings with this customer in the next 7 days/).first().waitFor({ timeout: 8000 }).catch(() => {}); must(await p.getByText(/No meetings with this customer in the next 7 days/).first().isVisible(), `${name}: Meetings card says what is missing`);
     // signals: suggest only, evidence shown, low hidden, accept applies
-    await p.evaluate(() => { location.hash = "#project-AC-90001"; }); await p.getByRole("button", { name: "Scan now" }).click(); await p.waitForSelector("text=IT has not approved site access", { timeout: 10000 });
+    await p.evaluate(() => { location.hash = "#project-AC-90001"; }); await p.locator("summary", { hasText: /^Signals$/ }).click(); await p.getByRole("button", { name: "Scan now" }).click(); await p.waitForSelector("text=IT has not approved site access", { timeout: 10000 });
     must(await p.getByText("Show 1 low-confidence signal").isVisible(), `${name}: low-confidence signals are hidden by default`);
     must(await p.getByText(/Open the source/).isVisible(), `${name}: signal shows its evidence and source link`);
     must(!(await p.locator("body").innerText()).includes("No evidence"), `${name}: signal without usable evidence is dropped`);
@@ -324,7 +330,7 @@ const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode =
     must((await q.locator(".advisor").getByRole("button", { name: /^Apply/ }).count()) === 0, `malformed answer ${JSON.stringify(bad).slice(0, 40)} offers no Apply button`);
     must(qe.length === 0, "malformed answer causes no page error");
   }
-  { const { q, qe } = await fresh("window.__noSample = true;"); await q.getByRole("button", { name: "Claude advisor" }).click();
+  { const { q, qe } = await fresh("window.__noSample = true;"); await q.locator("summary", { hasText: /^Signals$/ }).click(); await q.getByRole("button", { name: "Claude advisor" }).click();
     must(await q.getByText(/Claude is not available in this view/).first().isVisible(), "no sample: advisor says it is unavailable");
     must(await q.getByRole("button", { name: "Scan now" }).isDisabled(), "no sample: Scan now is disabled"); must(qe.length === 0, "no sample: no page error"); }
   { const q = await (await b.newContext()).newPage(); const qe = []; q.on("pageerror", (e) => qe.push(e.message)); await q.addInitScript(fake); await q.addInitScript("window.__noMcp = true;");

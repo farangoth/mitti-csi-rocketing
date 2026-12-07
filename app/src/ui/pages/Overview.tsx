@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSession } from "../session";
 import { addNextStep, loadProject } from "../../domain/projects";
@@ -58,7 +59,7 @@ function ProjectPage({ d, reload, tab }: { d: Loaded; reload: () => Promise<void
   useEffect(() => () => setCustomerMode(null), [p.key]); // leaving the project turns the mode off (5.13)
   const editable = can(s.role.role, "editPlan", { own: p.ownerId === s.sf?.id, admin: s.isAdmin });
   const off = (t: ProjectTab) => ((t === "raid" || t === "raci" || t === "gantt") && !moduleOn(p, t)) || (t === "time" && !moduleOn(p, "timesheet"));
-  const tabs = (customer ? PROJECT_TABS.filter(([t]) => t !== "people" && t !== "gantt" && t !== "time" && t !== "activity") : PROJECT_TABS).filter(([t]) => !off(t));
+  const tabs = (customer ? PROJECT_TABS.filter(([t]) => t !== "people" && t !== "gantt" && t !== "time" && t !== "activity" && t !== "settings") : PROJECT_TABS).filter(([t]) => !off(t) && (t !== "settings" || editable));
   const [advisor, setAdvisor] = useState(false);
   // Bring the stored RAG and gaps up to date once when an editor opens the project, so the lists are not stale (I-63).
   const pdata = useData();
@@ -68,7 +69,7 @@ function ProjectPage({ d, reload, tab }: { d: Loaded; reload: () => Promise<void
     return () => { on = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.key, editable, s.store]);
-  const visibleTab: ProjectTab = (customer && (tab === "people" || tab === "gantt" || tab === "time" || tab === "activity")) || off(tab) ? "overview" : tab;
+  const visibleTab: ProjectTab = (customer && (tab === "people" || tab === "gantt" || tab === "time" || tab === "activity" || tab === "settings")) || off(tab) || (tab === "settings" && !editable) ? "overview" : tab;
   return (
     <>
       {customer && <div className="customer-banner" role="status"><span>Customer view is on. Internal information is hidden.</span><button type="button" className="secondary" onClick={() => setCustomerMode(null)}>Turn off</button></div>}
@@ -92,6 +93,7 @@ function ProjectPage({ d, reload, tab }: { d: Loaded; reload: () => Promise<void
           {visibleTab === "people" && <PeoplePage d={d} reload={reload} editable={editable} />}
           {visibleTab === "time" && <TimePage d={d} />}
           {visibleTab === "activity" && <ActivityPage d={d} />}
+          {visibleTab === "settings" && <SettingsPage d={d} reload={reload} />}
         </>
       )}
     </>
@@ -152,37 +154,16 @@ function View({ d, reload }: { d: Loaded; reload: () => Promise<void> }) {
   const meter = p.scope;
   return (
     <>
-      <section className="tiles" aria-label="Key dates">
-        <div className="card tile"><h2>Go-live</h2><p className="big">{fmtDate(sum.goLiveForecast)}</p><p>Forecast. Target {fmtDate(sum.goLiveTarget)}.</p><p><GapText gap={sum.goLiveGap} target={sum.goLiveTarget} /></p></div>
+      <section className="tiles four" aria-label="Key dates">
+        <div className="card tile"><h2>Go-live</h2><p className="big">{fmtDate(sum.goLiveForecast)}</p><p>Forecast. Target {fmtDate(sum.goLiveTarget)}. {Math.max(0, sum.daysToGoLive)} working days to go.</p><p><GapText gap={sum.goLiveGap} target={sum.goLiveTarget} /></p></div>
         <div className="card tile"><h2>Handover</h2><p className="big">{fmtDate(sum.handoverForecast)}</p><p>Forecast. Target {fmtDate(sum.handoverTarget)}.</p><p><GapText gap={sum.handoverGap} target={sum.handoverTarget} /></p></div>
-        <div className="card tile"><h2>Days to go-live</h2><p className="big">{Math.max(0, sum.daysToGoLive)}</p><p>Working days to the forecast.</p></div>
         <div className="card tile"><h2>Progress</h2><p className="big">{pct(sum.completion)}</p><p>{sum.tasksDone} of {sum.tasksTotal} tasks done. Phase: {asText(sum.phaseName)}.</p></div>
         <div className="card tile"><h2>Project RAG</h2><p><RagPill rag={sum.rag} /> {sum.ragOverride && <Badge tone="idle">Override</Badge>}</p>
+          <p>{sum.redCount} red, {sum.amberCount} amber tasks.</p>{sum.ragReasons.slice(0, 2).map((r, i) => <p className="muted" key={i}>{asText(r)}</p>)}
           <p className="muted">{dataAge(d.cache?.readAt as string | undefined, Date.now())} {s.mcp && <button type="button" className="link" disabled={refreshing} onClick={() => void refreshSf()}>Refresh</button>}</p>
-          {refreshMsg && <p role="status" className="muted">{refreshMsg}</p>}
-          <p className="muted">Salesforce: {asText(p.sfStatus) || "Unknown"} {p.sfRag ? <RagPill rag={p.sfRag} /> : null}</p>
-          <p>{sum.redCount} red, {sum.amberCount} amber tasks.</p>{sum.ragReasons.map((r, i) => <p className="muted" key={i}>{asText(r)}</p>)}</div>
+          {refreshMsg && <p role="status" className="muted">{refreshMsg}</p>}</div>
       </section>
 
-      <div className="cols">
-        <div className="col">
-      {editable && <Signals d={d} reload={reload} />}
-      <Timeline tasks={tasks} today={s.today} goLive={sum.goLiveForecast} target={sum.goLiveTarget} />
-      <section className="card" aria-labelledby="h-risk">
-        <h2 id="h-risk">At risk</h2>
-        {atRisk.length === 0 ? <Empty title="Nothing is at risk.">Tasks that are blocked, overdue, or due soon and not started appear here.</Empty>
-          : <ul>{atRisk.slice(0, 10).map(({ t, r }) => <li key={t.key}><RagPill rag={r.rag} /> {asText(t.title)} <span className="muted">· {asText(r.reason)} · due {fmtShort(t.end)}</span></li>)}</ul>}
-        {atRisk.length > 10 && <p className="muted">Showing 10 of {atRisk.length}. The full task list arrives with the Plan tab.</p>}
-      </section>
-      <Connected d={d} />
-      <section className="card" aria-labelledby="h-ctx">
-        <h2 id="h-ctx">Internal context</h2>
-        <p className="muted">From Salesforce when the project was started. Internal only: never shown in the customer view.</p>
-        {!ctx ? <Empty title="No context was saved.">Context from the AC Request appears here when the project is started with Salesforce connected.</Empty>
-          : <dl>{[["Success criteria", ctx.successCriteria], ["Pain points", ctx.painPoints], ["Deal context", ctx.dealContext], ["Promised functionality", ctx.promised], ["Timing expectations", ctx.timing]].map(([k, v]) => <><dt key={k}>{k}</dt><dd>{asText(v) || "Not provided"}</dd></>)}</dl>}
-      </section>
-        </div>
-        <div className="col">
       {moduleOn(p, "nextSteps") && <section className="card" aria-labelledby="h-next">
         <h2 id="h-next">Next steps</h2>
         {steps.length === 0 ? <Empty title="No next steps yet.">Add the agreed next steps from the last call below. They are listed here in order.</Empty>
@@ -195,27 +176,54 @@ function View({ d, reload }: { d: Loaded; reload: () => Promise<void> }) {
         </div>}
         {msg && <p role="status">{msg} {undo && <button type="button" className="link" onClick={restore}>Undo</button>}</p>}
       </section>}
-      <section className="card" aria-labelledby="h-scope">
-        <h2 id="h-scope">Scope</h2>
-        <p>Templates planned: {meter.templatesPlanned}. Add-ons: {meter.addOns.length ? meter.addOns.map(asText).join(", ") : "none"}. Credits used: {meter.credits}.</p>
+
+      <section className="card" aria-labelledby="h-risk">
+        <h2 id="h-risk">At risk</h2>
+        {atRisk.length === 0 ? <Empty title="Nothing is at risk.">Tasks that are blocked, overdue, or due soon and not started appear here.</Empty>
+          : <ul>{atRisk.slice(0, 5).map(({ t, r }) => <li key={t.key}><RagPill rag={r.rag} /> {asText(t.title)} <span className="muted">· {asText(r.reason)} · due {fmtShort(t.end)}</span></li>)}</ul>}
+        {atRisk.length > 5 && <p className="muted">Showing 5 of {atRisk.length}. See the Plan tab for every task.</p>}
       </section>
-      <section className="card" aria-labelledby="h-links">
-        <h2 id="h-links">Links</h2>
-        <ul>
-          <li><SafeLink href={sfUrl("CSM_Requests__c", p.sfId)}>AC Request in Salesforce</SafeLink></li>
-          {links.trumpetPod ? <li><SafeLink href={links.trumpetPod}>Trumpet pod</SafeLink></li> : null}
-          {links.jira ? <li><SafeLink href={links.jira}>Jira ticket</SafeLink></li> : null}
-          {p.accountId ? <li><SafeLink href={sfUrl("Account", p.accountId)}>Account in Salesforce</SafeLink></li> : null}
-        </ul>
-      </section>
-      {editable && <Archived d={d} reload={reload} />}
-      {editable && <ProjectActions d={d} reload={reload} />}
-        </div>
+
+      <Timeline tasks={tasks} today={s.today} goLive={sum.goLiveForecast} target={sum.goLiveTarget} />
+
+      <h2 className="sectionhead">More about this project</h2>
+      <div className="folds">
+        {editable && <Fold title="Signals" single><Signals d={d} reload={reload} /></Fold>}
+        <Fold title="Meetings, calls, and Mitti org"><Connected d={d} /></Fold>
+        <Fold title="Internal context">
+          <p className="muted">From Salesforce when the project was started. Internal only: never shown in the customer view.</p>
+          {!ctx ? <Empty title="No context was saved.">Context from the AC Request appears here when the project is started with Salesforce connected.</Empty>
+            : <dl>{[["Success criteria", ctx.successCriteria], ["Pain points", ctx.painPoints], ["Deal context", ctx.dealContext], ["Promised functionality", ctx.promised], ["Timing expectations", ctx.timing]].map(([k, v]) => <><dt key={k}>{k}</dt><dd>{asText(v) || "Not provided"}</dd></>)}</dl>}
+        </Fold>
+        <Fold title="Scope">
+          <p>Templates planned: {meter.templatesPlanned}. Add-ons: {meter.addOns.length ? meter.addOns.map(asText).join(", ") : "none"}. Credits used: {meter.credits}.</p>
+        </Fold>
+        <Fold title="Links">
+          <ul>
+            <li><SafeLink href={sfUrl("CSM_Requests__c", p.sfId)}>AC Request in Salesforce</SafeLink></li>
+            <li>Salesforce status: {asText(p.sfStatus) || "Unknown"} {p.sfRag ? <RagPill rag={p.sfRag} /> : null}</li>
+            {links.trumpetPod ? <li><SafeLink href={links.trumpetPod}>Trumpet pod</SafeLink></li> : null}
+            {links.jira ? <li><SafeLink href={links.jira}>Jira ticket</SafeLink></li> : null}
+            {p.accountId ? <li><SafeLink href={sfUrl("Account", p.accountId)}>Account in Salesforce</SafeLink></li> : null}
+          </ul>
+        </Fold>
+        {editable && <Archived d={d} reload={reload} />}
       </div>
       {editable && <p className="exportlink"><button type="button" className="link" aria-expanded={showExport} onClick={() => setShowExport((v) => !v)}>{showExport ? "Hide export options" : "Export or email a summary"}</button></p>}
       {editable && showExport && <Exports d={d} />}
     </>
   );
+}
+
+/** A collapsed section. Its content is only built when it is opened, so connectors are not called until you ask. */
+function Fold({ title, single, children }: { title: string; single?: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return <details className="card fold-card" onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}><summary>{title}</summary>{open && <div className={single ? "fold-body single" : "fold-body"}>{children}</div>}</details>;
+}
+
+/** Settings, owners and managers only: status and owner, project details, modules, and archive. */
+function SettingsPage({ d, reload }: { d: Loaded; reload: () => Promise<void> }) {
+  return <><h2 className="sectionhead">Project settings</h2><ProjectActions d={d} reload={reload} /></>;
 }
 
 function Timeline({ tasks, today, goLive, target }: { tasks: PlanTask[]; today: string; goLive: string; target: string | null }) {

@@ -7,14 +7,14 @@ import { useEffect, useState } from "react";
 export type Route =
   | { name: "home" } | { name: "projects" } | { name: "welcome" } | { name: "checks" } | { name: "engine" } | { name: "gantt" } | { name: "timesheet" } | { name: "team" } | { name: "reports" } | { name: "templates" } | { name: "mytasks" }
   | { name: "start"; sfId: string } | { name: "project"; key: string; tab: ProjectTab };
-export type ProjectTab = "overview" | "plan" | "gantt" | "raid" | "raci" | "people" | "time" | "activity";
-export const PROJECT_TABS: [ProjectTab, string][] = [["overview", "Overview"], ["plan", "Plan"], ["gantt", "Gantt"], ["raid", "RAID"], ["raci", "RACI"], ["people", "People"], ["time", "Time"], ["activity", "Activity"]];
+export type ProjectTab = "overview" | "plan" | "gantt" | "raid" | "raci" | "people" | "time" | "activity" | "settings";
+export const PROJECT_TABS: [ProjectTab, string][] = [["overview", "Overview"], ["plan", "Plan"], ["gantt", "Gantt"], ["raid", "RAID"], ["raci", "RACI"], ["people", "People"], ["time", "Time"], ["activity", "Activity"], ["settings", "Settings"]];
 
 export function parseHash(hash: string): Route {
   const h = hash.replace(/^#/, "");
   let m = /^start-([A-Za-z0-9]{15,18})$/.exec(h);
   if (m) return { name: "start", sfId: m[1]! };
-  m = /^(project|plan|gantt|raid|raci|people|time|activity)-(AC-\d+)$/i.exec(h);
+  m = /^(project|plan|gantt|raid|raci|people|time|activity|settings)-(AC-\d+)$/i.exec(h);
   if (m) return { name: "project", key: m[2]!.toUpperCase(), tab: m[1]!.toLowerCase() === "project" ? "overview" : (m[1]!.toLowerCase() as ProjectTab) };
   if (h === "projects" || h === "welcome" || h === "checks" || h === "engine" || h === "gantt" || h === "timesheet" || h === "team" || h === "reports" || h === "templates") return { name: h };
   if (h === "my-tasks") return { name: "mytasks" };
